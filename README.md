@@ -78,6 +78,19 @@ Le script met le numéro dans le projet et compile. Il reste à pousser le commi
 `v0.2.0.0` : l'action GitHub crée alors la Release avec `latest.zip`, et le dépôt commun
 [DalamudPlugins](https://github.com/Rootcaster/DalamudPlugins) reprend la nouvelle version tout seul.
 
+## Conçu avec Claude
+
+Par souci de transparence : le code de ce plugin, sa page d'aperçu et son icône ont été écrits par
+[Claude](https://claude.com/claude-code), l'assistant d'Anthropic, avec Claude Code. RootCaster a
+imaginé le plugin, décidé de ce qu'il devait faire, orienté le travail et fait les essais en jeu.
+
+Claude apparaît pour cette raison parmi les contributeurs du dépôt.
+
+## Licence
+
+Copyright © 2026 RootCaster. Le code est distribué sous [licence MIT](LICENSE) : tu peux le
+réutiliser et le modifier librement, à condition de conserver l'avis de copyright.
+
 ## Mentions
 
 Ce plugin n'a aucun lien avec Square Enix et n'est ni approuvé ni soutenu par elle.

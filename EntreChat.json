@@ -2,7 +2,7 @@
   "Author": "RootCaster",
   "Name": "EntreChat",
   "Punchline": "Une frise de temps pour régler une chorégraphie : textes, emotes et rappels privés qui partent tout seuls.",
-  "Description": "Tu fixes la durée de la chorégraphie, puis tu poses des repères sur des lignes de temps. Chaque ligne a un rôle : un texte dans un canal, une emote du jeu, ou un rappel privé en écho (« dans 15 s : va à droite »).\n\nMode répétition : tout s'affiche chez toi seulement, rien n'est envoyé aux autres.\nDépart sur un mot lu dans le chat, pour que tout le groupe parte en même temps.\nCode à copier pour partager la chorégraphie.\n\nCommande : /entrechat ou /echat\nCréation de fan gratuite et non officielle, par RootCaster.",
+  "Description": "Tu fixes la durée de la chorégraphie, puis tu poses des repères sur des lignes de temps. Chaque ligne a un rôle : un texte dans un canal, une emote du jeu, ou un rappel privé en écho (« dans 15 s : va à droite »).\n\nMode répétition : tout s'affiche chez toi seulement, rien n'est envoyé aux autres.\nDépart sur un mot lu dans le chat, pour que tout le groupe parte en même temps.\nCode à copier pour partager la chorégraphie.\n\nCommande : /entrechat ou /echat\nCréation de fan gratuite et non officielle, par RootCaster. Code écrit avec Claude (Anthropic). Licence MIT.",
   "ApplicableVersion": "any",
   "Tags": [
     "rp",

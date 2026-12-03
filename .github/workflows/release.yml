@@ -1,0 +1,34 @@
+# Publie une Release avec latest.zip à chaque étiquette « v1.2.3.4 » poussée sur GitHub.
+name: Publier une version
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Télécharger Dalamud
+        run: |
+          mkdir -p "$HOME/.xlcore/dalamud/Hooks/dev"
+          curl -sSL https://goatcorp.github.io/dalamud-distrib/latest.zip -o dalamud.zip
+          unzip -q dalamud.zip -d "$HOME/.xlcore/dalamud/Hooks/dev"
+
+      - name: Compiler
+        run: dotnet build -c Release --nologo
+
+      - name: Créer la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bin/Release/EntreChat/latest.zip
+          generate_release_notes: true

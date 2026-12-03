@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EntreChat · aperçu hors jeu</title>
+<style>
+  :root {
+    --bg: #14161b; --win: #1d2027; --title: #2a2f3a; --frame: #2b303b; --frame-h: #363c49;
+    --border: #3a4050; --text: #e6e8ec; --soft: #9aa3ae; --green: #72d98c; --red: #f27373; --gold: #e6b859;
+    --k0: #5c9ee6; --k1: #d973bf; --k2: #e6b859;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; padding: 16px; }
+  .note { color: var(--soft); max-width: 1100px; margin: 0 auto 12px; }
+  .note b { color: var(--text); }
+  .layout { display: flex; gap: 16px; align-items: flex-start; max-width: 1500px; margin: 0 auto; flex-wrap: wrap; }
+  .window { flex: 1 1 720px; min-width: 0; background: var(--win); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .titlebar { background: var(--title); padding: 6px 10px; font-weight: 600; }
+  .body { padding: 10px; }
+  .line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
+  button, select, input[type=text], input[type=number] {
+    background: var(--frame); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; font: inherit;
+  }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--frame-h); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.main { min-width: 120px; }
+  input[type=number] { width: 80px; }
+  input.wide { flex: 1 1 300px; min-width: 0; }
+  label { color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
+  .soft { color: var(--soft); } .green { color: var(--green); } .red { color: var(--red); } .gold { color: var(--gold); }
+  .k0 { color: var(--k0); } .k1 { color: var(--k1); } .k2 { color: var(--k2); }
+  .clock { font-variant-numeric: tabular-nums; min-width: 130px; }
+  .push { margin-left: auto; }
+
+  .tl { display: flex; gap: 8px; }
+  .heads { flex: 0 0 150px; padding-top: 24px; }
+  .head { height: 30px; margin-bottom: 4px; padding: 5px 6px; border-radius: 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .head.sel { background: rgba(255,255,255,.12); }
+  .scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
+  .canvas { position: relative; user-select: none; }
+  .ruler { position: relative; height: 24px; cursor: pointer; }
+  .tick { position: absolute; bottom: 0; width: 1px; background: var(--soft); opacity: .4; height: 8px; }
+  .tick.major { height: 20px; opacity: .9; }
+  .tick span { position: absolute; left: 5px; top: -2px; color: var(--soft); font-size: 12px; }
+  .grid { position: absolute; top: 24px; bottom: 0; width: 1px; background: var(--soft); opacity: .12; pointer-events: none; }
+  .row { position: relative; height: 32px; margin-bottom: 2px; background: rgba(255,255,255,.035); overflow: hidden; }
+  .row:nth-child(odd) { background: rgba(255,255,255,.015); }
+  .row.sel { background: rgba(255,255,255,.09); }
+  .cue { position: absolute; top: 4px; height: 24px; display: flex; align-items: center; gap: 5px; cursor: grab; white-space: nowrap; overflow: hidden; }
+  .blk { flex: 0 0 auto; height: 24px; min-width: 8px; border-radius: 3px; background: currentColor; display: flex; align-items: center; overflow: hidden; }
+  .cue.long .blk { background: color-mix(in srgb, currentColor 55%, transparent); border-left: 3px solid currentColor; }
+  .cue.long .blk span { color: #fff; padding-left: 5px; }
+  .cue.sel .blk { outline: 1px solid #fff; outline-offset: -1px; }
+  .lead { position: absolute; top: 12px; height: 8px; background: color-mix(in srgb, var(--k2) 30%, transparent); border-left: 1px solid var(--k2); pointer-events: none; }
+  .end { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); opacity: .8; pointer-events: none; }
+  .head-play { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; display: none; }
+  .head-play::before { content: ""; position: absolute; left: -5px; top: 0; border: 6px solid transparent; border-top: 9px solid #fff; border-bottom: 0; }
+
+  .chat { flex: 1 1 340px; max-width: 520px; background: rgba(8,10,14,.9); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .chat .titlebar { display: flex; justify-content: space-between; align-items: center; }
+  .log { height: 460px; overflow-y: auto; padding: 8px 10px; font-size: 14px; }
+  .log div { margin-bottom: 2px; text-shadow: 0 1px 2px #000; }
+  .c-echo { color: #cfcfcf; } .c-say { color: #f7f7f7; } .c-yell { color: #ffff66; } .c-shout { color: #ffa666; }
+  .c-party { color: #66e5ff; } .c-alliance { color: #ff7f00; } .c-fc { color: #abdbe5; } .c-emote { color: #bafff0; } .c-cmd { color: #b38cff; }
+  .log time { color: var(--soft); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  textarea { width: 100%; height: 70px; background: var(--frame); color: var(--text); border: 1px solid var(--border); border-radius: 3px; font: 12px monospace; }
+  dialog { background: var(--win); color: var(--text); border: 1px solid var(--border); border-radius: 6px; width: min(560px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+<p class="note"><b>Aperçu hors jeu du plugin EntreChat.</b> Cette page reproduit la fenêtre du plugin et simule le chat du jeu à droite : rien n'est envoyé nulle part. Les chorégraphies préparées ici se copient en code <code>CHOR1:</code> et s'importent telles quelles dans le plugin (et inversement).</p>
+<div class="layout">
+  <div class="window">
+    <div class="titlebar">EntreChat</div>
+    <div class="body" id="app"></div>
+  </div>
+  <div class="chat">
+    <div class="titlebar"><span>Chat du jeu (simulation)</span><button id="clearlog">Vider</button></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<dialog id="dlg">
+  <p id="dlgtext"></p>
+  <textarea id="dlgarea" spellcheck="false"></textarea>
+  <div class="line" style="margin-top:8px"><span class="red" id="dlgerr"></span><span class="push"></span><button id="dlgok">OK</button><button id="dlgcancel">Fermer</button></div>
+</dialog>
+<datalist id="emotes"></datalist>
+
+<script>
+"use strict";
+const KIND = ["Texte", "Emote", "Écho privé"];
+const CHANNELS = [
+  ["Dire", "/s", "say"], ["Émote libre (/em)", "/em", "emote"], ["Crier", "/y", "yell"], ["Hurler", "/sh", "shout"],
+  ["Groupe", "/p", "party"], ["Alliance", "/a", "alliance"], ["Compagnie libre", "/fc", "fc"], ["Commande libre", "", "cmd"],
+];
+// Dans le jeu, la liste complète est lue dans les données du client. Ici, un échantillon.
+const EMOTES = ["/bow", "/wave", "/cheer", "/clap", "/joy", "/laugh", "/dance", "/stepdance", "/harvestdance", "/balldance",
+  "/mandervilledance", "/thavdance", "/golddance", "/sundropdance", "/mogdance", "/bombdance", "/songbird", "/getfuzzy",
+  "/popotostep", "/sidestep", "/lalihop", "/beesknees", "/heeltoe", "/goobbuedo", "/blowkiss", "/pose", "/sit", "/groundsit",
+  "/kneel", "/salute", "/psych", "/stretch", "/lookout", "/point", "/beckon", "/rally", "/hug", "/congratulate"];
+document.getElementById("emotes").innerHTML = EMOTES.map(e => `<option value="${e}">`).join("");
+
+const sample = () => ({
+  Name: "[Exemple] Entrée en scène", Duration: 60, Tracks: [
+    { Name: "Paroles", Kind: 0, Channel: 0, Silent: false, Cues: [
+      { Time: 2, Text: "Mesdames et messieurs, bonsoir !", Lead: 0, Length: 0 },
+      { Time: 52, Text: "Merci à tous !", Lead: 0, Length: 0 }] },
+    { Name: "Danse", Kind: 1, Channel: 0, Silent: false, Cues: [
+      { Time: 0, Text: "/bow", Lead: 0, Length: 3 }, { Time: 8, Text: "/dance", Lead: 0, Length: 12 },
+      { Time: 25, Text: "/stepdance", Lead: 0, Length: 15 }, { Time: 45, Text: "/harvestdance", Lead: 0, Length: 8 },
+      { Time: 55, Text: "/bow", Lead: 0, Length: 3 }] },
+    { Name: "Placements", Kind: 2, Channel: 0, Silent: false, Cues: [
+      { Time: 25, Text: "Déplace-toi vers la droite", Lead: 15, Length: 0 },
+      { Time: 45, Text: "Reviens au centre", Lead: 5, Length: 0 }] },
+  ],
+});
+
+const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+function clampChoreo(c) {
+  c.Name = String(c.Name ?? "");
+  c.Duration = num(c.Duration, 5, 3600, 60);
+  c.Tracks = (Array.isArray(c.Tracks) ? c.Tracks : []).filter(Boolean);
+  for (const t of c.Tracks) {
+    t.Name = String(t.Name ?? ""); t.Kind = Math.round(num(t.Kind, 0, 2, 0));
+    t.Channel = Math.round(num(t.Channel, 0, CHANNELS.length - 1, 0)); t.Silent = !!t.Silent;
+    t.Cues = (Array.isArray(t.Cues) ? t.Cues : []).filter(Boolean);
+    for (const q of t.Cues) {
+      q.Text = String(q.Text ?? ""); q.Time = num(q.Time, 0, c.Duration, 0);
+      q.Lead = num(q.Lead, 0, 600, 0); q.Length = num(q.Length, 0, c.Duration, 0);
+    }
+  }
+  return c;
+}
+
+let state = { list: [sample()], active: 0, rehearsal: true, countdown: 3, zoom: 12, trigger: "~go" };
+try {
+  const saved = JSON.parse(localStorage.getItem("choregraphe") || "null");
+  if (saved && Array.isArray(saved.list) && saved.list.length) { state = Object.assign(state, saved); state.list.forEach(clampChoreo); }
+} catch (e) { /* stockage indisponible : on garde l'exemple */ }
+const save = () => { try { localStorage.setItem("choregraphe", JSON.stringify(state)); } catch (e) { /* idem */ } };
+
+let selTrack = 0, selCue = null, message = "", messageErr = false;
+const cur = () => { state.active = Math.min(Math.max(0, state.active), state.list.length - 1); return state.list[state.active]; };
+const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
+const fmt = s => { const sign = s < 0 ? "-" : ""; s = Math.abs(s); const m = Math.floor(s / 60); return `${sign}${String(m).padStart(2, "0")}:${(s - m * 60).toFixed(1).padStart(4, "0")}`; };
+
+// ---------------------------------------------------------------- code de partage
+const encode = c => { const b = new TextEncoder().encode(JSON.stringify(c)); let s = ""; for (const x of b) s += String.fromCharCode(x); return "CHOR1:" + btoa(s); };
+function decode(code) {
+  code = code.trim();
+  if (!code.startsWith("CHOR1:")) throw new Error("Ce n'est pas un code de chorégraphie (il commence par CHOR1:).");
+  try { return clampChoreo(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.slice(6)), ch => ch.charCodeAt(0))))); }
+  catch (e) { throw new Error("Code illisible : il est peut-être coupé."); }
+}
+
+// ---------------------------------------------------------------- lecture simulée
+const logEl = document.getElementById("log");
+function chat(cls, text) {
+  const d = document.createElement("div"); d.className = "c-" + cls;
+  const t = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  d.innerHTML = `<time>${t}</time>${esc(text)}`; logEl.append(d); logEl.scrollTop = logEl.scrollHeight;
+}
+const echo = text => chat("echo", "[EntreChat] " + text);
+document.getElementById("clearlog").onclick = () => { logEl.innerHTML = ""; };
+
+function lineFor(t, q) {
+  let text = q.Text.trim(); if (!text) return "";
+  if (t.Kind === 1) { if (!text.startsWith("/")) text = "/" + text; return t.Silent && !text.endsWith(" motion") ? text + " motion" : text; }
+  if (t.Kind === 2) return text;
+  const p = CHANNELS[t.Channel][1]; if (p) return p + " " + text;
+  return text.startsWith("/") ? text : "";
+}
+// Ce que le jeu afficherait une fois la ligne réellement envoyée.
+function showLive(t, q, line) {
+  if (t.Kind === 1) { if (!t.Silent) chat("emote", `Toi : emote ${q.Text.trim()} (les autres te voient la faire)`); else chat("echo", `(animation ${q.Text.trim()} jouée, sans phrase dans le journal)`); return; }
+  const ch = CHANNELS[t.Channel], text = q.Text.trim();
+  if (ch[2] === "cmd") chat("cmd", "Commande exécutée : " + line);
+  else if (ch[2] === "emote") chat("emote", "Toi " + text);
+  else if (ch[2] === "party") chat("party", "(Toi) " + text);
+  else if (ch[2] === "alliance") chat("alliance", "((Toi)) " + text);
+  else if (ch[2] === "fc") chat("fc", "[CL]<Toi> " + text);
+  else chat(ch[2], "Toi : " + text);
+}
+function fire(t, q) {
+  const line = lineFor(t, q); if (!line) return;
+  if (t.Kind === 2) echo(line); else if (state.rehearsal) echo("[Répétition] " + line); else showLive(t, q, line);
+}
+
+const player = { playing: false, paused: false, armed: false, base: 0, t0: 0, events: [], next: 0, lastCount: 0, duration: 0 };
+const position = () => player.base + (player.playing && !player.paused ? (performance.now() - player.t0) / 1000 : 0);
+function skipTo(pos) { player.next = 0; while (player.next < player.events.length && player.events[player.next].time < pos) player.next++; }
+function start() {
+  const c = cur(); player.armed = false; player.events = []; player.duration = c.Duration;
+  for (const t of c.Tracks) for (const q of t.Cues) {
+    if (!lineFor(t, q)) continue;
+    if (t.Kind === 2 && q.Lead > 0 && q.Time - q.Lead >= 0) player.events.push({ time: q.Time - q.Lead, run: () => echo(`Dans ${+q.Lead.toFixed(1)} s : ${q.Text.trim()}`) });
+    player.events.push({ time: q.Time, run: t.Kind === 2 ? () => echo(">> " + q.Text.trim()) : () => fire(t, q) });
+  }
+  player.events.sort((a, b) => a.time - b.time);
+  if (player.base <= 0 || player.base >= c.Duration) player.base = -Math.max(0, state.countdown);
+  player.lastCount = Infinity; skipTo(player.base);
+  player.playing = true; player.paused = false; player.t0 = performance.now(); render();
+}
+function stop() { player.playing = player.paused = player.armed = false; player.base = 0; render(); }
+function togglePause() {
+  if (!player.playing) return;
+  if (player.paused) { player.t0 = performance.now(); player.paused = false; } else { player.base = position(); player.paused = true; }
+  render();
+}
+function seek(pos) { player.base = pos; player.t0 = performance.now(); skipTo(pos); }
+
+function tick() {
+  if (player.playing && !player.paused) {
+    const pos = position();
+    if (pos < 0) {
+      const n = Math.ceil(-pos);
+      if (n < player.lastCount) { player.lastCount = n; echo(`Départ dans ${n}…`); }
+    } else {
+      if (player.lastCount !== 0) { player.lastCount = 0; echo(state.rehearsal ? "C'est parti ! (répétition : rien n'est envoyé aux autres)" : "C'est parti !"); }
+      while (player.next < player.events.length && player.events[player.next].time <= pos) player.events[player.next++].run();
+      if (pos >= player.duration) { player.playing = false; player.base = 0; echo("Chorégraphie terminée."); render(); }
+    }
+  }
+  updatePlayhead();
+  requestAnimationFrame(tick);
+}
+function updatePlayhead() {
+  const pos = position(), c = cur();
+  const clock = document.getElementById("clock");
+  if (clock) { clock.textContent = `${fmt(pos)} / ${fmt(c.Duration)}`; clock.className = "clock " + (player.playing && !player.paused ? "green" : "soft"); }
+  const st = document.getElementById("status");
+  if (st) st.textContent = player.armed ? `En attente de « ${state.trigger.trim()} » dans le chat…` : player.playing && pos < 0 ? "Décompte…" : "";
+  const ph = document.getElementById("playhead"); if (!ph) return;
+  const show = pos >= 0 && (player.playing || pos > 0);
+  ph.style.display = show ? "block" : "none";
+  if (!show) return;
+  const x = pos * state.zoom; ph.style.left = x + "px";
+  const sc = document.getElementById("scroll");
+  if (player.playing && !player.paused && !seeking && (x > sc.scrollLeft + sc.clientWidth - 80 || x < sc.scrollLeft)) sc.scrollLeft = Math.max(0, x - 80);
+}
+
+// ---------------------------------------------------------------- affichage
+const app = document.getElementById("app");
+function render() {
+  const c = cur();
+  selTrack = Math.min(Math.max(0, selTrack), Math.max(0, c.Tracks.length - 1));
+  if (selCue && !c.Tracks.some(t => t.Cues.includes(selCue))) selCue = null;
+  const t = c.Tracks[selTrack];
+  const word = state.trigger.trim();
+  const opt = (arr, selIdx) => arr.map((x, i) => `<option value="${i}"${i === selIdx ? " selected" : ""}>${esc(x)}</option>`).join("");
+
+  let html = `
+  <div class="line">
+    <select data-a="pick" style="width:240px">${opt(state.list.map(x => x.Name || "(sans nom)"), state.active)}</select>
+    <button data-a="new">Nouvelle</button><button data-a="dup">Dupliquer</button>
+    <button data-a="copy">Copier le code</button><button data-a="import">Importer un code</button>
+    <button data-a="del"${state.list.length < 2 ? " disabled" : ""}>Supprimer</button>
+  </div>
+  <div class="line">
+    <input type="text" data-f="cname" value="${esc(c.Name)}" placeholder="Nom de la chorégraphie" style="width:240px">
+    <span>Durée</span>
+    <input type="number" data-f="dmin" min="0" max="60" value="${Math.floor(c.Duration / 60)}"> min
+    <input type="number" data-f="dsec" min="0" max="59" value="${Math.floor(c.Duration % 60)}"> s
+    <span class="${messageErr ? "red" : "green"}">${esc(message)}</span>
+  </div>
+  <hr>
+  <div class="line">
+    ${!player.playing ? `<button class="main" data-a="play">${player.base > 0 ? "Reprendre d'ici" : "Lancer"}</button>`
+      : `<button class="main" data-a="pause">${player.paused ? "Continuer" : "Pause"}</button>`}
+    <button data-a="stop">Stop</button>
+    ${player.armed ? `<button data-a="stop">Annuler l'attente</button>`
+      : `<button data-a="arm"${player.playing || !word ? " disabled" : ""} title="Démarre dès que le mot de départ passe dans le chat, pour que tout le groupe parte en même temps.">Attendre le signal</button>`}
+    <input type="text" data-f="trigger" value="${esc(state.trigger)}" placeholder="~go" style="width:80px"> Mot de départ
+    <input type="number" data-f="countdown" min="0" max="30" value="${state.countdown}"> Décompte (s)
+    ${player.armed ? `<button data-a="signal" class="gold">Simuler « ${esc(word)} » dans le chat</button>` : ""}
+  </div>
+  <div class="line">
+    <span id="clock" class="clock soft"></span><span id="status" class="gold"></span>
+    <label title="Coché : rien n'est envoyé, tout s'affiche chez toi seulement. Décoché : tout part réellement dans le jeu."><input type="checkbox" data-f="rehearsal"${state.rehearsal ? " checked" : ""}> Répétition</label>
+    ${state.rehearsal ? `<span class="soft">rien n'est envoyé aux autres</span>` : `<span class="red">EN DIRECT : textes et emotes partent dans le jeu</span>`}
+    <span class="push"></span>
+    <input type="range" data-f="zoom" min="2" max="60" step="1" value="${state.zoom}" style="width:120px"> Zoom <span class="soft" id="zoomv">${state.zoom} px/s</span>
+  </div>
+  <div class="tl">
+    <div class="heads">${c.Tracks.map((x, i) => `<div class="head k${x.Kind}${i === selTrack ? " sel" : ""}" data-track="${i}">${esc(x.Name || KIND[x.Kind])}</div>`).join("")}</div>
+    <div class="scroll" id="scroll"><div class="canvas" id="canvas"></div></div>
+  </div>
+  <div class="line soft" style="margin-top:6px">Double-clic sur une ligne : nouveau repère · glisser : déplacer (Maj : pas de 0,1 s) · clic sur la règle : placer la tête de lecture</div>
+  <div class="line">Ajouter une ligne :
+    ${KIND.map((k, i) => `<button class="k${i}" data-a="addtrack" data-k="${i}">+ ${k}</button>`).join("")}
+  </div>`;
+
+  if (t) {
+    html += `<div class="line"><span class="k${t.Kind}">Ligne</span>
+      <input type="text" data-f="tname" value="${esc(t.Name)}" placeholder="Nom de la ligne" style="width:160px">
+      <select data-f="tkind">${opt(KIND, t.Kind)}</select>
+      ${t.Kind === 0 ? `<select data-f="tchan">${opt(CHANNELS.map(x => x[0]), t.Channel)}</select>` : ""}
+      ${t.Kind === 1 ? `<label title="Joue l'animation sans écrire « X danse. » dans le chat (ajoute « motion » à la commande)."><input type="checkbox" data-f="tsilent"${t.Silent ? " checked" : ""}> Sans phrase dans le journal</label>` : ""}
+      <button data-a="up"${selTrack === 0 ? " disabled" : ""}>Monter</button>
+      <button data-a="down"${selTrack >= c.Tracks.length - 1 ? " disabled" : ""}>Descendre</button>
+      <button data-a="deltrack">Supprimer la ligne</button></div>`;
+  }
+
+  html += "<hr>";
+  const q = selCue, qt = q && c.Tracks.find(x => x.Cues.includes(q));
+  if (!q || !qt) {
+    html += `<div class="soft">Aucun repère sélectionné. Double-clique sur une ligne de la frise pour en poser un.</div>`;
+  } else {
+    html += `<div class="line k${qt.Kind}">Repère · ${KIND[qt.Kind]} · ${esc(qt.Name)}</div>
+    <div class="line">
+      <input type="number" data-f="qtime" step="0.5" min="0" max="${c.Duration}" value="${q.Time}"> Moment (s) <span class="soft" id="qtimev">${fmt(q.Time)}</span>
+      <input type="number" data-f="qlen" step="1" min="0" max="${c.Duration}" value="${q.Length}">
+      <span title="Largeur du bloc sur la frise. N'a aucun effet en jeu.">Durée affichée (s)</span>
+    </div><div class="line">`;
+    if (qt.Kind === 0) html += `<input class="wide" type="text" data-f="qtext" maxlength="400" value="${esc(q.Text)}" placeholder="${CHANNELS[qt.Channel][1] ? "Texte envoyé en " + CHANNELS[qt.Channel][0] : "Commande complète, par exemple : /gpose"}">`;
+    else if (qt.Kind === 1) html += `<input type="text" data-f="qtext" list="emotes" maxlength="60" value="${esc(q.Text)}" placeholder="/dance" style="width:260px"> <span class="soft">Commande de l'emote. Dans le jeu : liste complète des emotes, avec recherche.</span>`;
+    else html += `<input class="wide" type="text" data-f="qtext" maxlength="300" value="${esc(q.Text)}" placeholder="Rappel visible par toi seul : « Déplace-toi vers la droite »">
+      </div><div class="line"><input type="number" data-f="qlead" step="1" min="0" max="600" value="${q.Lead}"> Préavis (s) <span class="soft" id="leadinfo"></span>`;
+    html += `</div><div class="line">
+      <button data-a="test">Essayer maintenant</button><button data-a="dupcue">Dupliquer le repère</button><button data-a="delcue">Supprimer le repère</button>
+      <span class="soft" id="sendinfo"></span></div>`;
+  }
+
+  app.innerHTML = html;
+  drawTimeline(); updateInfo(); updatePlayhead(); save();
+}
+
+function updateInfo() {
+  const c = cur(), q = selCue, t = q && c.Tracks.find(x => x.Cues.includes(q)); if (!q || !t) return;
+  const li = document.getElementById("leadinfo");
+  if (li) {
+    li.className = q.Lead > 0 && q.Time - q.Lead < 0 ? "red" : "soft";
+    li.textContent = q.Lead > 0 && q.Time - q.Lead < 0 ? "Le préavis tomberait avant le début : il ne sera pas affiché."
+      : q.Lead > 0 ? `À ${fmt(q.Time - q.Lead)} : « Dans ${+q.Lead.toFixed(1)} s : ${q.Text} », puis le rappel à ${fmt(q.Time)}.`
+      : "0 : le rappel s'affiche seulement au moment voulu.";
+  }
+  const si = document.getElementById("sendinfo"), line = lineFor(t, q);
+  si.className = line ? "soft" : "red";
+  si.textContent = !line ? (t.Kind === 0 && q.Text.trim() ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.")
+    : t.Kind === 2 ? "Visible par toi seul." : "Enverra : " + line;
+  const tv = document.getElementById("qtimev"); if (tv) tv.textContent = fmt(q.Time);
+}
+
+function drawTimeline() {
+  const c = cur(), pps = state.zoom, canvas = document.getElementById("canvas");
+  const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+  const step = steps.find(s => s * pps >= 70) || 600;
+  const minor = step / ([1, 2, 10, 60, 120, 600].includes(step) ? 2 : 5);
+  let h = `<div class="ruler" id="ruler">`, grid = "";
+  for (let s = 0; s <= c.Duration + 0.001; s += minor) {
+    const major = Math.abs(s / step - Math.round(s / step)) < 0.001, x = s * pps;
+    h += `<div class="tick${major ? " major" : ""}" style="left:${x}px">${major ? `<span>${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}</span>` : ""}</div>`;
+    if (major) grid += `<div class="grid" style="left:${x}px"></div>`;
+  }
+  h += `</div><div>`;
+  c.Tracks.forEach((t, i) => {
+    h += `<div class="row${i === selTrack ? " sel" : ""}" data-row="${i}">`;
+    const sorted = [...t.Cues].sort((a, b) => a.Time - b.Time);
+    sorted.forEach((q, k) => {
+      const x = q.Time * pps, w = Math.max(q.Length * pps, 8), next = k + 1 < sorted.length ? (sorted[k + 1].Time - (t.Kind === 2 ? sorted[k + 1].Lead : 0)) * pps : c.Duration * pps + 60;
+      const long = q.Length > 0 && w > 30, label = esc(q.Text || "(vide)");
+      if (t.Kind === 2 && q.Lead > 0) { const lx = Math.max(0, q.Time - q.Lead) * pps; h += `<div class="lead" style="left:${lx}px;width:${x - lx}px"></div>`; }
+      h += `<div class="cue k${t.Kind}${long ? " long" : ""}${q === selCue ? " sel" : ""}" data-cue="${t.Cues.indexOf(q)}" style="left:${x}px;max-width:${Math.max(w, next - x - 4)}px" title="${fmt(q.Time)}  ${label}">`
+        + `<div class="blk" style="width:${w}px">${long ? `<span>${label}</span>` : ""}</div>${long ? "" : `<span>${label}</span>`}</div>`;
+    });
+    h += `</div>`;
+  });
+  h += `</div>${grid}<div class="end" style="left:${c.Duration * pps}px"></div><div class="head-play" id="playhead"></div>`;
+  canvas.style.width = c.Duration * pps + 60 + "px";
+  canvas.innerHTML = h;
+}
+
+// ---------------------------------------------------------------- actions
+function say(text, err) { message = text; messageErr = !!err; }
+const dlg = document.getElementById("dlg");
+function openDialog(text, value, onOk) {
+  document.getElementById("dlgtext").textContent = text; document.getElementById("dlgerr").textContent = "";
+  const area = document.getElementById("dlgarea"); area.value = value; area.readOnly = !onOk;
+  document.getElementById("dlgok").style.display = onOk ? "" : "none";
+  document.getElementById("dlgok").onclick = () => { try { onOk(area.value); dlg.close(); } catch (e) { document.getElementById("dlgerr").textContent = e.message; } };
+  dlg.showModal(); area.select();
+}
+document.getElementById("dlgcancel").onclick = () => dlg.close();
+
+app.addEventListener("click", e => {
+  const head = e.target.closest("[data-track]");
+  if (head) { selTrack = +head.dataset.track; selCue = null; render(); return; }
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const c = cur(), t = c.Tracks[selTrack], a = b.dataset.a;
+  if (a === "new") { stop(); state.list.push({ Name: "Nouvelle chorégraphie", Duration: 60, Tracks: KIND.map((k, i) => ({ Name: ["Paroles", "Emotes", "Rappels"][i], Kind: i, Channel: 0, Silent: false, Cues: [] })) }); state.active = state.list.length - 1; selCue = null; }
+  else if (a === "dup") { const copy = JSON.parse(JSON.stringify(c)); copy.Name += " (copie)"; state.list.push(copy); state.active = state.list.length - 1; selCue = null; }
+  else if (a === "del") { if (!confirm(`Supprimer « ${c.Name} » ?`)) return; stop(); state.list.splice(state.active, 1); selCue = null; }
+  else if (a === "copy") {
+    const code = encode(c);
+    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { say("Code copié : colle-le dans le plugin avec « Importer un code »."); render(); })
+      .catch(() => openDialog("Copie ce code, puis utilise « Importer un code » dans le plugin :", code, null));
+    return;
+  }
+  else if (a === "import") { openDialog("Colle ici un code CHOR1:… copié depuis le plugin :", "", v => { const imp = decode(v); stop(); state.list.push(imp); state.active = state.list.length - 1; selCue = null; say(`« ${imp.Name} » importée.`); render(); }); return; }
+  else if (a === "play") { start(); return; }
+  else if (a === "pause") { togglePause(); return; }
+  else if (a === "stop") { stop(); return; }
+  else if (a === "arm") { stop(); player.armed = true; }
+  else if (a === "signal") { chat("party", `(Partenaire) ${state.trigger.trim()}`); player.base = 0; start(); return; }
+  else if (a === "addtrack") { const k = +b.dataset.k; c.Tracks.push({ Name: KIND[k], Kind: k, Channel: 0, Silent: false, Cues: [] }); selTrack = c.Tracks.length - 1; selCue = null; }
+  else if (a === "up") { [c.Tracks[selTrack - 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack - 1]]; selTrack--; }
+  else if (a === "down") { [c.Tracks[selTrack + 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack + 1]]; selTrack++; }
+  else if (a === "deltrack") { if (t.Cues.length && !confirm("Cette ligne contient des repères. La supprimer ?")) return; c.Tracks.splice(selTrack, 1); selCue = null; }
+  else if (selCue) {
+    const qt = c.Tracks.find(x => x.Cues.includes(selCue));
+    if (a === "test") { fire(qt, selCue); return; }
+    if (a === "dupcue") { const copy = { ...selCue, Time: Math.min(c.Duration, selCue.Time + Math.max(selCue.Length, 2)) }; qt.Cues.push(copy); selCue = copy; }
+    if (a === "delcue") { qt.Cues.splice(qt.Cues.indexOf(selCue), 1); selCue = null; }
+  }
+  render();
+});
+
+// Champs : on met à jour le modèle sans tout redessiner, pour ne pas perdre le curseur pendant la saisie.
+function onField(e, final) {
+  const el = e.target, f = el.dataset.f; if (!f) { if (el.dataset.a === "pick") { stop(); state.active = +el.value; selCue = null; render(); } return; }
+  const c = cur(), t = c.Tracks[selTrack], q = selCue;
+  let full = final;
+  if (f === "cname") c.Name = el.value;
+  else if (f === "dmin" || f === "dsec") {
+    if (!final) return;
+    const m = num(app.querySelector("[data-f=dmin]").value, 0, 60, 1), s = num(app.querySelector("[data-f=dsec]").value, 0, 59, 0);
+    c.Duration = num(m * 60 + s, 5, 3600, 60); clampChoreo(c);
+  }
+  else if (f === "trigger") state.trigger = el.value;
+  else if (f === "countdown") state.countdown = Math.round(num(el.value, 0, 30, 3));
+  else if (f === "rehearsal") { state.rehearsal = el.checked; full = true; }
+  else if (f === "zoom") { state.zoom = num(el.value, 2, 60, 12); document.getElementById("zoomv").textContent = state.zoom + " px/s"; }
+  else if (f === "tname") t.Name = el.value;
+  else if (f === "tkind") { t.Kind = +el.value; full = true; }
+  else if (f === "tchan") { t.Channel = +el.value; full = true; }
+  else if (f === "tsilent") t.Silent = el.checked;
+  else if (q && f === "qtext") q.Text = el.value;
+  else if (q && f === "qtime") q.Time = num(el.value, 0, c.Duration, q.Time);
+  else if (q && f === "qlen") q.Length = num(el.value, 0, c.Duration, 0);
+  else if (q && f === "qlead") q.Lead = num(el.value, 0, 600, 0);
+  if (full) render(); else { drawTimeline(); updateInfo(); updatePlayhead(); save(); }
+}
+app.addEventListener("input", e => onField(e, false));
+app.addEventListener("change", e => onField(e, true));
+
+// Souris sur la frise.
+let drag = null, seeking = false, lastDown = { t: 0, x: 0, row: -1 };
+const timeAt = e => { const r = document.getElementById("canvas").getBoundingClientRect(); return Math.min(cur().Duration, Math.max(0, (e.clientX - r.left) / state.zoom)); };
+const snapOf = e => e.shiftKey ? 0.1 : 0.5;
+const snapTo = (v, s) => Math.round(Math.round(v / s) * s * 10) / 10;
+app.addEventListener("pointerdown", e => {
+  if (!e.target.closest("#canvas") || e.button !== 0) return;
+  const c = cur();
+  if (e.target.closest("#ruler")) { seeking = true; seek(timeAt(e)); if (!player.playing) render(); e.preventDefault(); return; }
+  const row = e.target.closest("[data-row]"); if (!row) return;
+  const i = +row.dataset.row, cueEl = e.target.closest("[data-cue]");
+  selTrack = i;
+  if (cueEl) { selCue = c.Tracks[i].Cues[+cueEl.dataset.cue]; drag = { cue: selCue, offset: timeAt(e) - selCue.Time, moved: false, x: e.clientX }; }
+  else {
+    // Double-clic détecté ici : le premier clic redessine la frise, ce qui empêche l'événement dblclick d'arriver.
+    const now = performance.now(), twice = now - lastDown.t < 450 && Math.abs(e.clientX - lastDown.x) < 6 && lastDown.row === i;
+    lastDown = { t: twice ? 0 : now, x: e.clientX, row: i };
+    selCue = null;
+    if (twice) {
+      selCue = { Time: snapTo(timeAt(e), snapOf(e)), Text: "", Lead: 0, Length: 0 };
+      c.Tracks[i].Cues.push(selCue);
+      render(); e.preventDefault();
+      const f = app.querySelector("[data-f=qtext]"); if (f) setTimeout(() => f.focus(), 0);
+      return;
+    }
+  }
+  render(); e.preventDefault();
+});
+document.addEventListener("pointermove", e => {
+  if (seeking) { seek(timeAt(e)); return; }
+  if (!drag) return;
+  if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return;
+  drag.moved = true;
+  drag.cue.Time = Math.min(cur().Duration, Math.max(0, snapTo(timeAt(e) - drag.offset, snapOf(e))));
+  drawTimeline(); updatePlayhead(); updateInfo();
+  const f = app.querySelector("[data-f=qtime]"); if (f) f.value = drag.cue.Time;
+});
+document.addEventListener("pointerup", () => { if (drag && drag.moved) save(); if (seeking && !player.playing) render(); drag = null; seeking = false; });
+render();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

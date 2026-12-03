@@ -1,0 +1,84 @@
+# EntreChat — plugin Dalamud
+
+<img src="images/icon.png" width="96" alt="Icône d'EntreChat : une frise de trois lignes traversée par une tête de lecture à oreilles de chat">
+
+Une frise de temps pour régler une chorégraphie dans FINAL FANTASY XIV : les textes, les emotes
+et les rappels privés partent tout seuls, au moment prévu. Création de fan gratuite et non
+officielle, par RootCaster.
+
+## Installer
+
+1. En jeu, tape `/xlsettings` et ouvre l'onglet **Expérimental**.
+2. Dans « Dépôts de plugins personnalisés », colle ce lien, clique sur **+** puis enregistre :
+
+   ```
+   https://raw.githubusercontent.com/Rootcaster/DalamudPlugins/main/repo.json
+   ```
+
+3. Tape `/xlplugins`, cherche « EntreChat » et installe-le.
+4. Ouvre-le avec `/entrechat` (ou `/echat`).
+
+Ce lien est le dépôt commun à tous les plugins de RootCaster. Les mises à jour arrivent ensuite
+toutes seules.
+
+## Ce qu'il fait
+
+Tu fixes la durée de la chorégraphie, puis tu poses des repères sur des lignes de temps. Chaque
+ligne a un rôle :
+
+- **Texte** : une phrase envoyée dans un canal (Dire, Crier, Hurler, Groupe, Alliance, Compagnie
+  libre, `/em`) ou une commande libre.
+- **Emote** : une emote du jeu, choisie dans la liste complète avec une recherche. Une case permet
+  de jouer l'animation sans phrase dans le journal.
+- **Écho privé** : un rappel que tu es seul à voir, avec un préavis réglable. Un repère à 0:25 avec
+  15 s de préavis affiche « Dans 15 s : Déplace-toi vers la droite » à 0:10, puis le rappel à 0:25.
+
+Sur la frise : double-clic pour poser un repère, glisser pour le déplacer, clic sur la règle pour
+placer la tête de lecture.
+
+Autour de la lecture :
+
+- **Mode répétition**, coché par défaut : rien n'est envoyé aux autres, tout s'affiche chez toi
+  pour vérifier le minutage. Décoche-le pour jouer en vrai.
+- **Départ sur un mot du chat** (`~go` par défaut) : chaque danseur clique sur « Attendre le
+  signal », et tout le groupe part quand le mot passe dans le chat.
+- **Décompte** avant le départ.
+- **Code de partage** `CHOR1:…` pour donner une chorégraphie à tes partenaires.
+
+## Aperçu hors jeu
+
+Le fichier [`apercu/index.html`](apercu/index.html) reproduit la fenêtre du plugin et simule le
+chat du jeu. Télécharge-le et ouvre-le dans un navigateur : tu peux y préparer une chorégraphie
+sans lancer le jeu, puis l'importer dans le plugin avec son code `CHOR1:…`, et inversement.
+
+## Tout en local
+
+Aucun compte, aucun serveur : le plugin ne se connecte à rien. Tes chorégraphies restent dans le
+dossier de configuration de Dalamud, sur ton ordinateur. La seule chose qui quitte ton ordinateur,
+ce sont les textes et les emotes que la chorégraphie envoie dans le jeu quand tu la lances hors
+du mode répétition.
+
+## Compiler
+
+Il faut le SDK .NET 10 et une installation de Dalamud (XIVLauncher).
+
+```bash
+dotnet build -c Release
+```
+
+L'archive à distribuer est `bin/Release/EntreChat/latest.zip`.
+
+## Publier une version
+
+```bash
+./nouvelle-version.sh 0.2.0.0
+```
+
+Le script met le numéro dans le projet et compile. Il reste à pousser le commit et l'étiquette
+`v0.2.0.0` : l'action GitHub crée alors la Release avec `latest.zip`, et le dépôt commun
+[DalamudPlugins](https://github.com/Rootcaster/DalamudPlugins) reprend la nouvelle version tout seul.
+
+## Mentions
+
+Ce plugin n'a aucun lien avec Square Enix et n'est ni approuvé ni soutenu par elle.
+FINAL FANTASY XIV © SQUARE ENIX.

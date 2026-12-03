@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EntreChat</title>
+<meta name="description" content="EntreChat, un plugin Dalamud gratuit pour FINAL FANTASY XIV : une frise de temps qui joue ta chorégraphie, textes, emotes et rappels privés.">
+<meta property="og:title" content="EntreChat">
+<meta property="og:description" content="Une frise de temps pour régler une chorégraphie dans FINAL FANTASY XIV.">
+<meta property="og:image" content="https://rootcaster.github.io/EntreChat/assets/icon.png">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<nav class="site" aria-label="Site">
+  <a class="brand" href="index.html"><img src="assets/icon.svg" alt="">EntreChat</a>
+  <a href="index.html" aria-current="page">Accueil</a>
+  <a href="tuto.html">Tutoriel</a>
+  <a href="atelier.html">Atelier web</a>
+  <a href="#installer">Installer</a>
+  <a href="https://github.com/Rootcaster/EntreChat" rel="noopener">GitHub</a>
+</nav>
+
+<main>
+<section class="hero">
+  <div>
+    <span class="eyebrow">Plugin Dalamud pour FF14 · gratuit</span>
+    <h1>Entre<b>Chat</b></h1>
+    <p class="lead">Une frise de temps pour régler une chorégraphie. Tu poses tes textes, tes emotes et tes rappels sur des lignes, et tout part tout seul, à la seconde prévue.</p>
+    <div class="cta">
+      <a class="btn primary" href="atelier.html">Essayer dans le navigateur</a>
+      <a class="btn" href="tuto.html">Lire le tutoriel</a>
+    </div>
+  </div>
+  <div class="frise bare" role="img" aria-label="Une frise de trois lignes, texte, emote et écho privé, parcourue par la tête de lecture">
+    <div class="bar"><span>[Exemple] Entrée en scène</span><span>01:00</span></div>
+    <div class="rule"><i style="left:0">0:00</i><i style="left:25%">0:15</i><i style="left:50%">0:30</i><i style="left:75%">0:45</i></div>
+    <div class="tracks">
+      <div class="r"><div class="t">
+        <div class="b k0" style="left:3%;width:27%">Bonsoir à tous !</div>
+        <div class="b k0" style="left:86%;width:13%">Merci !</div>
+      </div></div>
+      <div class="r"><div class="t">
+        <div class="b k1 pale" style="left:0;width:5%"></div>
+        <div class="b k1" style="left:13%;width:20%">/dance</div>
+        <div class="b k1" style="left:42%;width:25%">/stepdance</div>
+        <div class="b k1 pale" style="left:75%;width:13%">/bow</div>
+      </div></div>
+      <div class="r"><div class="t">
+        <div class="ld" style="left:17%;width:25%"></div>
+        <div class="b k2" style="left:42%;width:22%">Va à droite</div>
+        <div class="ld" style="left:67%;width:8%"></div>
+        <div class="b k2" style="left:75%;width:18%">Au centre</div>
+      </div></div>
+      <div class="ph"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Le principe</span>
+  <h2>Trois sortes de lignes</h2>
+  <p>Tu fixes la durée du numéro, puis tu ajoutes autant de lignes que tu veux. Chaque ligne a un rôle, et chaque bloc posé dessus se déclenche quand la tête de lecture l'atteint.</p>
+  <div class="cards">
+    <div class="card" style="--c:var(--k0)"><h3>Texte</h3><p>Une phrase envoyée dans un canal : Dire, Crier, Hurler, Groupe, Alliance, Compagnie libre ou <code>/em</code>. Une ligne peut aussi lancer une commande libre.</p></div>
+    <div class="card" style="--c:var(--k1)"><h3>Emote</h3><p>Une emote du jeu, choisie dans la liste complète avec une recherche. Une case permet de jouer l'animation sans phrase dans le journal.</p></div>
+    <div class="card" style="--c:var(--k2)"><h3>Écho privé</h3><p>Un rappel que tu es seul à voir, avec un préavis réglable : « Dans 15 s : déplace-toi vers la droite », puis le rappel au moment voulu.</p></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Sur scène</span>
+  <h2>Pensé pour danser à plusieurs</h2>
+  <div class="cards">
+    <div class="card"><h3>Départ sur un mot</h3><p>Chaque danseur clique sur « Attendre le signal ». Quand le mot de départ (<code>~go</code> par défaut) passe dans le chat, tout le groupe démarre ensemble.</p></div>
+    <div class="card"><h3>Mode répétition</h3><p>Coché par défaut : rien n'est envoyé aux autres, tout s'affiche chez toi. Tu vérifies le minutage sans déranger personne.</p></div>
+    <div class="card"><h3>Code de partage</h3><p>Une chorégraphie tient dans un code <code>CHOR1:…</code>. Tu le colles sur Discord, tes partenaires l'importent en un clic.</p></div>
+    <div class="card"><h3>Atelier hors jeu</h3><p>L'<a href="atelier.html">atelier web</a> reproduit la fenêtre du plugin. Tu prépares ton numéro sans lancer le jeu, puis tu l'importes avec son code.</p></div>
+  </div>
+</section>
+
+<section id="installer">
+  <span class="eyebrow">En jeu</span>
+  <h2>Installer le plugin</h2>
+  <div class="panel">
+    <ol class="steps">
+      <li>En jeu, tape <code>/xlsettings</code> et ouvre l'onglet <b>Expérimental</b>.</li>
+      <li>Dans « Dépôts de plugins personnalisés », colle ce lien, clique sur <b>+</b>, puis enregistre.
+        <div class="copy" style="margin-top:8px"><code id="lien">https://raw.githubusercontent.com/Rootcaster/DalamudPlugins/main/repo.json</code><button class="btn" id="copier" type="button">Copier</button></div>
+      </li>
+      <li>Tape <code>/xlplugins</code>, cherche « EntreChat » et installe-le.</li>
+      <li>Ouvre-le avec <code>/entrechat</code> ou <code>/echat</code>.</li>
+    </ol>
+    <p class="soft">Ce lien est le dépôt commun à tous les plugins de RootCaster. Les mises à jour arrivent ensuite toutes seules.</p>
+    <p class="warn">EntreChat est un outil tiers, comme tous les plugins Dalamud. Il n'est pas autorisé par Square Enix : tu l'utilises à tes risques.</p>
+  </div>
+  <p class="soft">Tout reste en local : aucun compte, aucun serveur. La seule chose qui quitte ton ordinateur, ce sont les textes et les emotes que la chorégraphie envoie dans le jeu quand tu la lances hors du mode répétition.</p>
+</section>
+</main>
+
+<footer>
+  <p>Création de fan gratuite et non officielle, par RootCaster. Code écrit avec <a href="https://claude.com/claude-code" rel="noopener">Claude</a> (Anthropic), distribué sous <a href="https://github.com/Rootcaster/EntreChat/blob/main/LICENSE" rel="noopener">licence MIT</a>.</p>
+  <p>Ce site et ce plugin n'ont aucun lien avec Square Enix et ne sont ni approuvés ni soutenus par elle. FINAL FANTASY XIV © SQUARE ENIX.</p>
+</footer>
+
+<script>
+document.getElementById("copier").onclick = function () {
+  var b = this, lien = document.getElementById("lien").textContent;
+  (navigator.clipboard ? navigator.clipboard.writeText(lien) : Promise.reject()).then(function () {
+    b.textContent = "Copié"; setTimeout(function () { b.textContent = "Copier"; }, 1800);
+  }).catch(function () {
+    var r = document.createRange(); r.selectNodeContents(document.getElementById("lien"));
+    var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+};
+</script>
+</body>
+</html>

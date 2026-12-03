@@ -1,0 +1,102 @@
+/* Site d'EntreChat. Une scène sombre, et les trois couleurs de la frise : bleu pour le texte, rose pour les emotes, or pour les échos. */
+:root{
+  color-scheme:dark;
+  --bg:#14161b; --win:#1d2027; --raise:#262a34; --border:#3a4050; --text:#e6e8ec; --soft:#9aa3ae;
+  --k0:#5c9ee6; --k1:#d973bf; --k2:#e6b859; --red:#f27373; --green:#72d98c;
+  --mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 system-ui,"Segoe UI",sans-serif;
+  padding:18px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+main,nav.site{max-width:960px;margin:0 auto}
+main{display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(2.6rem,9vw,4.4rem);font-weight:800;letter-spacing:-.03em}
+h1 b{color:var(--k1);font-weight:800}
+h2{font-size:1.7rem;font-weight:700}
+h3{font-size:1.12rem;font-weight:650}
+p{margin:0;max-width:66ch}
+a{color:var(--k0)}
+code,kbd{font-family:var(--mono);font-size:.86em;background:var(--raise);border:1px solid var(--border);padding:.08em .4em;border-radius:4px;white-space:nowrap}
+.soft{color:var(--soft)}
+.k0{color:var(--k0)} .k1{color:var(--k1)} .k2{color:var(--k2)}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--k2)}
+
+nav.site{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-bottom:36px;font-size:.92rem}
+nav.site a{color:var(--soft);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav.site a:hover,nav.site a:focus-visible{color:var(--text);outline:none;border-bottom-color:var(--border)}
+nav.site a[aria-current]{color:var(--text);border-bottom-color:var(--k1)}
+nav.site .brand{display:flex;align-items:center;gap:8px;margin-right:auto;color:var(--text);font-weight:700;font-size:1.1rem;border:0}
+nav.site .brand img{width:28px;height:28px;border-radius:7px}
+
+.btn{display:inline-block;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;padding:10px 18px;border-radius:6px;border:1px solid var(--border);background:var(--raise);color:var(--text)}
+.btn:hover{border-color:var(--soft)}
+.btn.primary{background:var(--k1);border-color:var(--k1);color:#1a0f17}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
+.hero>div:first-child{display:flex;flex-direction:column;gap:16px}
+.lead{font-size:1.2rem;color:var(--soft)}
+section{display:flex;flex-direction:column;gap:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:var(--win);border:1px solid var(--border);border-top:3px solid var(--c,var(--border));border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.card p{font-size:.95rem;color:var(--soft)}
+.card h3{color:var(--c,var(--text))}
+.panel{background:var(--win);border:1px solid var(--border);border-radius:8px;padding:clamp(16px,4vw,28px);display:flex;flex-direction:column;gap:14px}
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.copy{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.copy code{flex:1 1 260px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:9px 12px;font-size:.82rem}
+.warn{border-left:3px solid var(--k2);padding:4px 0 4px 14px;color:var(--soft);font-size:.95rem}
+footer{max-width:960px;margin:64px auto 0;padding-top:20px;border-top:1px solid var(--border);font-size:.85rem;color:var(--soft);display:flex;flex-direction:column;gap:8px}
+footer p{max-width:none}
+
+/* La frise miniature qui illustre les pages. Les blocs sont placés en pourcentage de la durée. */
+.frise{background:var(--win);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:.78rem;overflow:hidden}
+.frise .bar{font-weight:600;color:var(--soft);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.frise .r{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;margin-top:3px}
+.frise.bare .r{grid-template-columns:minmax(0,1fr)}
+.frise .t{position:relative;height:30px;background:rgba(255,255,255,.04);border-radius:3px}
+.frise .b{position:absolute;top:5px;height:20px;line-height:20px;border-radius:3px;padding:0 6px;color:#14161b;font-weight:600;white-space:nowrap;overflow:hidden}
+.frise .b.k0{background:var(--k0)} .frise .b.k1{background:var(--k1)} .frise .b.k2{background:var(--k2)}
+.frise .b.pale{opacity:.55}
+.frise .b.pt{padding:0;width:8px}
+.frise .lbl{position:absolute;top:5px;line-height:20px;white-space:nowrap}
+.frise .ld{position:absolute;top:11px;height:8px;background:color-mix(in srgb,var(--k2) 30%,transparent);border-left:1px solid var(--k2)}
+.frise .rule{position:relative;height:18px;color:var(--soft)}
+.frise .rule i{position:absolute;font-style:normal;border-left:1px solid var(--border);padding-left:4px;line-height:18px}
+.frise .tracks{position:relative}
+.frise .ph{position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff;animation:lecture 14s linear infinite}
+.frise .ph::before{content:"";position:absolute;left:-5px;top:0;border:6px solid transparent;border-top:9px solid #fff;border-bottom:0}
+.frise .ph.fixe{animation:none}
+@keyframes lecture{from{left:0}to{left:100%}}
+@media (prefers-reduced-motion:reduce){.frise .ph{animation:none;left:42%}html{scroll-behavior:auto}}
+
+/* Le chat simulé des illustrations. */
+.chatlog{background:#0a0c10;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:.84rem;line-height:1.5;color:#cfcfcf;overflow-wrap:anywhere}
+.chatlog .say{color:#f7f7f7}.chatlog .party{color:#66e5ff}.chatlog .emote{color:#bafff0}
+
+/* Tutoriel */
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font-size:.88rem;text-decoration:none;color:var(--soft);border:1px solid var(--border);border-radius:99px;padding:4px 12px}
+.toc a:hover{color:var(--text);border-color:var(--soft)}
+.step{display:grid;grid-template-columns:54px minmax(0,1fr);gap:8px 18px;scroll-margin-top:16px}
+.step>.n{font:800 2.4rem/1 system-ui,sans-serif;color:var(--c,var(--k1));font-variant-numeric:tabular-nums}
+.step>div{display:flex;flex-direction:column;gap:12px;min-width:0}
+.step ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+.ui{font-weight:600;background:var(--raise);border:1px solid var(--border);border-radius:4px;padding:.05em .45em;font-size:.9em;white-space:nowrap}
+figure{margin:0;display:flex;flex-direction:column;gap:6px}
+figcaption{font-size:.85rem;color:var(--soft)}
+table{border-collapse:collapse;font-size:.92rem;width:100%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+
+@media (max-width:760px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .step{grid-template-columns:minmax(0,1fr)}
+  .frise .r{grid-template-columns:minmax(0,1fr)}
+  .frise .r>span{display:none}
+  main{gap:44px}
+}

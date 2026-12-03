@@ -45,11 +45,18 @@ Autour de la lecture :
 - **Décompte** avant le départ.
 - **Code de partage** `CHOR1:…` pour donner une chorégraphie à tes partenaires.
 
-## Aperçu hors jeu
+## Site, tutoriel et atelier web
 
-Le fichier [`apercu/index.html`](apercu/index.html) reproduit la fenêtre du plugin et simule le
-chat du jeu. Télécharge-le et ouvre-le dans un navigateur : tu peux y préparer une chorégraphie
-sans lancer le jeu, puis l'importer dans le plugin avec son code `CHOR1:…`, et inversement.
+Le site d'EntreChat est à l'adresse <https://rootcaster.github.io/EntreChat/>. On y trouve :
+
+- un [tutoriel](https://rootcaster.github.io/EntreChat/tuto.html) pas à pas, de la première
+  chorégraphie au départ synchronisé à plusieurs ;
+- l'[atelier web](https://rootcaster.github.io/EntreChat/atelier.html), qui reproduit la fenêtre
+  du plugin et simule le chat du jeu. Tu peux y préparer une chorégraphie sans lancer le jeu, puis
+  l'importer dans le plugin avec son code `CHOR1:…`, et inversement.
+
+Le site est le dossier [`docs/`](docs/), servi par GitHub Pages. L'atelier est le fichier
+`docs/atelier.html` : il fonctionne aussi ouvert directement depuis le disque.
 
 ## Tout en local
 

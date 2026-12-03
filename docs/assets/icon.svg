@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Icône d'EntreChat : la frise (texte, emote, écho) traversée par la tête de lecture, coiffée de deux oreilles de chat. -->
+  <defs>
+    <radialGradient id="fond" cx="50%" cy="42%" r="75%">
+      <stop offset="0" stop-color="#2A2F45"/>
+      <stop offset="0.6" stop-color="#171A26"/>
+      <stop offset="1" stop-color="#0C0E15"/>
+    </radialGradient>
+    <linearGradient id="texte" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7DB6F2"/>
+      <stop offset="1" stop-color="#4A86D4"/>
+    </linearGradient>
+    <linearGradient id="emote" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#EC8FD4"/>
+      <stop offset="1" stop-color="#C255A6"/>
+    </linearGradient>
+    <linearGradient id="echo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F4CF7C"/>
+      <stop offset="1" stop-color="#D49A35"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="104" fill="url(#fond)"/>
+
+  <!-- Rails des trois lignes -->
+  <g fill="#FFFFFF" opacity="0.07">
+    <rect x="56" y="176" width="400" height="64" rx="18"/>
+    <rect x="56" y="262" width="400" height="64" rx="18"/>
+    <rect x="56" y="348" width="400" height="64" rx="18"/>
+  </g>
+
+  <!-- Repères : texte, emote, écho -->
+  <rect x="72" y="184" width="150" height="48" rx="14" fill="url(#texte)"/>
+  <rect x="330" y="184" width="86" height="48" rx="14" fill="url(#texte)" opacity="0.55"/>
+  <rect x="150" y="270" width="226" height="48" rx="14" fill="url(#emote)"/>
+  <rect x="72" y="270" width="52" height="48" rx="14" fill="url(#emote)" opacity="0.55"/>
+  <rect x="300" y="356" width="140" height="48" rx="14" fill="url(#echo)"/>
+  <rect x="120" y="372" width="180" height="16" rx="8" fill="#E6B859" opacity="0.4"/>
+
+  <!-- Tête de lecture, avec ses oreilles de chat -->
+  <g fill="#FFFFFF">
+    <rect x="248" y="150" width="16" height="290" rx="8"/>
+    <path d="M196 150 L204 74 Q206 62 216 70 L256 104 L296 70 Q306 62 308 74 L316 150 Q256 176 196 150 Z"/>
+  </g>
+  <g fill="#F2A7C9">
+    <path d="M216 122 L219 92 L238 110 Z"/>
+    <path d="M296 122 L293 92 L274 110 Z"/>
+  </g>
+</svg>

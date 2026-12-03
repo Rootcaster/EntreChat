@@ -3,8 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EntreChat · aperçu hors jeu</title>
+<title>Atelier web · EntreChat</title>
+<meta name="description" content="L'atelier web d'EntreChat : prépare ta chorégraphie FINAL FANTASY XIV dans le navigateur, sans lancer le jeu.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <style>
+  nav.site { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; max-width: 1500px; margin: 0 auto 14px; font-size: 15px; }
+  nav.site a { color: var(--soft); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+  nav.site a:hover, nav.site a:focus-visible { color: var(--text); outline: none; border-bottom-color: var(--border); }
+  nav.site a[aria-current] { color: var(--text); border-bottom-color: var(--k1); }
+  nav.site .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--text); font-weight: 700; font-size: 18px; border: 0; }
+  nav.site .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .note a { color: var(--k0); }
   :root {
     --bg: #14161b; --win: #1d2027; --title: #2a2f3a; --frame: #2b303b; --frame-h: #363c49;
     --border: #3a4050; --text: #e6e8ec; --soft: #9aa3ae; --green: #72d98c; --red: #f27373; --gold: #e6b859;
@@ -72,7 +81,15 @@
 </style>
 </head>
 <body>
-<p class="note"><b>Aperçu hors jeu du plugin EntreChat.</b> Cette page reproduit la fenêtre du plugin et simule le chat du jeu à droite : rien n'est envoyé nulle part. Les chorégraphies préparées ici se copient en code <code>CHOR1:</code> et s'importent telles quelles dans le plugin (et inversement).</p>
+<nav class="site" aria-label="Site">
+  <a class="brand" href="index.html"><img src="assets/icon.svg" alt="">EntreChat</a>
+  <a href="index.html">Accueil</a>
+  <a href="tuto.html">Tutoriel</a>
+  <a href="atelier.html" aria-current="page">Atelier web</a>
+  <a href="index.html#installer">Installer</a>
+  <a href="https://github.com/Rootcaster/EntreChat" rel="noopener">GitHub</a>
+</nav>
+<p class="note" style="max-width:1500px"><b>Atelier web d'EntreChat.</b> Cette page reproduit la fenêtre du plugin et simule le chat du jeu à droite : rien n'est envoyé nulle part. Les chorégraphies préparées ici se copient en code <code>CHOR1:</code> et s'importent telles quelles dans le plugin (et inversement). Première visite ? Suis le <a href="tuto.html">tutoriel</a>.</p>
 <div class="layout">
   <div class="window">
     <div class="titlebar">EntreChat</div>

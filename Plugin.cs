@@ -43,6 +43,9 @@ public sealed class Plugin : IDalamudPlugin
         this.mainWindow = new MainWindow(this);
         this.windows.AddWindow(this.mainWindow);
 
+        // Une lecture était en cours au dernier arrêt (plantage du jeu ou du plugin) : on rouvre la fenêtre pour proposer la reprise.
+        if (this.Player.TryGetInterrupted(out _, out _, out _)) this.mainWindow.IsOpen = true;
+
         var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie." };
         CommandManager.AddHandler(Command, info);
         CommandManager.AddHandler(CommandShort, info);
@@ -92,7 +95,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(Command);
         CommandManager.RemoveHandler(CommandShort);
         this.windows.RemoveAllWindows();
-        this.Player.Stop();
+        this.Player.Halt();
         this.Config.Save();
     }
 

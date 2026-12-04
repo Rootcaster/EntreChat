@@ -23,6 +23,17 @@ public class Configuration : IPluginConfiguration
     /// <summary>Secondes minimum entre deux envois : le jeu refuse les messages trop rapprochés.</summary>
     public float SendDelay = 0.3f;
 
+    // Lecture en cours, notée ici pour pouvoir la reprendre après un plantage du jeu ou du plugin.
+    /// <summary>Vrai tant qu'une lecture est lancée et pas terminée.</summary>
+    public bool RunActive;
+    /// <summary>Index et nom de la chorégraphie lancée.</summary>
+    public int RunIndex;
+    public string RunName = "";
+    /// <summary>Heure UTC (en ticks) à laquelle la position 0 a été ou sera jouée.</summary>
+    public long RunStartTicks;
+    /// <summary>Position figée si la lecture était en pause, sinon -1.</summary>
+    public double RunPausedAt = -1;
+
     [Newtonsoft.Json.JsonIgnore]
     public Choreography ActiveChoreography
     {

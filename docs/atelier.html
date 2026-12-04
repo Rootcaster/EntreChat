@@ -17,7 +17,7 @@
   :root {
     --bg: #14161b; --win: #1d2027; --title: #2a2f3a; --frame: #2b303b; --frame-h: #363c49;
     --border: #3a4050; --text: #e6e8ec; --soft: #9aa3ae; --green: #72d98c; --red: #f27373; --gold: #e6b859;
-    --k0: #5c9ee6; --k1: #d973bf; --k2: #e6b859;
+    --k0: #5c9ee6; --k1: #d973bf; --k2: #e6b859; --k3: #5cc9b8;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; padding: 16px; }
@@ -40,7 +40,7 @@
   input.wide { flex: 1 1 300px; min-width: 0; }
   label { color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
   .soft { color: var(--soft); } .green { color: var(--green); } .red { color: var(--red); } .gold { color: var(--gold); }
-  .k0 { color: var(--k0); } .k1 { color: var(--k1); } .k2 { color: var(--k2); }
+  .k0 { color: var(--k0); } .k1 { color: var(--k1); } .k2 { color: var(--k2); } .k3 { color: var(--k3); }
   .clock { font-variant-numeric: tabular-nums; min-width: 130px; }
   .push { margin-left: auto; }
 
@@ -62,7 +62,10 @@
   .blk { flex: 0 0 auto; height: 24px; min-width: 8px; border-radius: 3px; background: currentColor; display: flex; align-items: center; overflow: hidden; }
   .cue.long .blk { background: color-mix(in srgb, currentColor 55%, transparent); border-left: 3px solid currentColor; }
   .cue.long .blk span { color: #fff; padding-left: 5px; }
+  .cue.over .blk { outline: 2px solid var(--red); outline-offset: -1px; }
   .cue.sel .blk { outline: 1px solid #fff; outline-offset: -1px; }
+  .resume { border: 1px solid var(--gold); border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; background: color-mix(in srgb, var(--gold) 10%, transparent); }
+  .resume .line { margin-bottom: 0; }
   .lead { position: absolute; top: 12px; height: 8px; background: color-mix(in srgb, var(--k2) 30%, transparent); border-left: 1px solid var(--k2); pointer-events: none; }
   .end { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); opacity: .8; pointer-events: none; }
   .head-play { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; display: none; }
@@ -109,7 +112,9 @@
 
 <script>
 "use strict";
-const KIND = ["Texte", "Emote", "Écho privé"];
+const KIND = ["Texte", "Emote", "Écho privé", "Macro"];
+const MACRO_SETS = ["Individuelles", "Partagées"];
+const MAX_BYTES = 500; // limite du jeu : un message, commande du canal comprise, tient en 500 octets
 const CHANNELS = [
   ["Dire", "/s", "say"], ["Émote libre (/em)", "/em", "emote"], ["Crier", "/y", "yell"], ["Hurler", "/sh", "shout"],
   ["Groupe", "/p", "party"], ["Alliance", "/a", "alliance"], ["Compagnie libre", "/fc", "fc"], ["Commande libre", "", "cmd"],
@@ -142,7 +147,7 @@ function clampChoreo(c) {
   c.Duration = num(c.Duration, 5, 3600, 60);
   c.Tracks = (Array.isArray(c.Tracks) ? c.Tracks : []).filter(Boolean);
   for (const t of c.Tracks) {
-    t.Name = String(t.Name ?? ""); t.Kind = Math.round(num(t.Kind, 0, 2, 0));
+    t.Name = String(t.Name ?? ""); t.Kind = Math.round(num(t.Kind, 0, 3, 0));
     t.Channel = Math.round(num(t.Channel, 0, CHANNELS.length - 1, 0)); t.Silent = !!t.Silent;
     t.Cues = (Array.isArray(t.Cues) ? t.Cues : []).filter(Boolean);
     for (const q of t.Cues) {
@@ -153,14 +158,14 @@ function clampChoreo(c) {
   return c;
 }
 
-let state = { list: [sample()], active: 0, rehearsal: true, countdown: 3, zoom: 12, trigger: "~go" };
+let state = { list: [sample()], active: 0, rehearsal: true, countdown: 3, zoom: 12, trigger: "~go", run: null };
 try {
   const saved = JSON.parse(localStorage.getItem("choregraphe") || "null");
   if (saved && Array.isArray(saved.list) && saved.list.length) { state = Object.assign(state, saved); state.list.forEach(clampChoreo); }
 } catch (e) { /* stockage indisponible : on garde l'exemple */ }
 const save = () => { try { localStorage.setItem("choregraphe", JSON.stringify(state)); } catch (e) { /* idem */ } };
 
-let selTrack = 0, selCue = null, message = "", messageErr = false;
+let selTrack = 0, selCue = null, message = "", messageErr = false, gotoMin = 0, gotoSec = 0;
 const cur = () => { state.active = Math.min(Math.max(0, state.active), state.list.length - 1); return state.list[state.active]; };
 const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 const fmt = s => { const sign = s < 0 ? "-" : ""; s = Math.abs(s); const m = Math.floor(s / 60); return `${sign}${String(m).padStart(2, "0")}:${(s - m * 60).toFixed(1).padStart(4, "0")}`; };
@@ -188,11 +193,17 @@ function lineFor(t, q) {
   let text = q.Text.trim(); if (!text) return "";
   if (t.Kind === 1) { if (!text.startsWith("/")) text = "/" + text; return t.Silent && !text.endsWith(" motion") ? text + " motion" : text; }
   if (t.Kind === 2) return text;
+  if (t.Kind === 3) { const n = macroNumber(text); return n < 0 ? "" : `Macro ${t.Channel === 1 ? "partagée" : "individuelle"} n° ${n}`; }
   const p = CHANNELS[t.Channel][1]; if (p) return p + " " + text;
   return text.startsWith("/") ? text : "";
 }
+const macroNumber = text => /^\d{1,2}$/.test(String(text).trim()) ? +text : -1;
+// Le jeu compte en octets UTF-8 : une lettre accentuée en vaut 2.
+const bytesOf = line => new TextEncoder().encode(line).length;
+const tooLong = (t, q) => t.Kind < 2 && bytesOf(lineFor(t, q)) > MAX_BYTES;
 // Ce que le jeu afficherait une fois la ligne réellement envoyée.
 function showLive(t, q, line) {
+  if (t.Kind === 3) { chat("cmd", `${line} lancée (simulation : l'atelier ne connaît pas tes macros)`); return; }
   if (t.Kind === 1) { if (!t.Silent) chat("emote", `Toi : emote ${q.Text.trim()} (les autres te voient la faire)`); else chat("echo", `(animation ${q.Text.trim()} jouée, sans phrase dans le journal)`); return; }
   const ch = CHANNELS[t.Channel], text = q.Text.trim();
   if (ch[2] === "cmd") chat("cmd", "Commande exécutée : " + line);
@@ -204,42 +215,77 @@ function showLive(t, q, line) {
 }
 function fire(t, q) {
   const line = lineFor(t, q); if (!line) return;
-  if (t.Kind === 2) echo(line); else if (state.rehearsal) echo("[Répétition] " + line); else showLive(t, q, line);
+  if (t.Kind === 2) echo(line); else if (state.rehearsal) echo("[Répétition] " + line);
+  else if (tooLong(t, q)) echo(`Repère trop long pour le jeu (${bytesOf(line)} / ${MAX_BYTES} octets) : non envoyé.`);
+  else showLive(t, q, line);
 }
 
-const player = { playing: false, paused: false, armed: false, base: 0, t0: 0, events: [], next: 0, lastCount: 0, duration: 0 };
-const position = () => player.base + (player.playing && !player.paused ? (performance.now() - player.t0) / 1000 : 0);
+// La tête de lecture ne bouge pas pendant le décompte : on peut ainsi repartir de n'importe où, décompte compris.
+const player = { playing: false, paused: false, armed: false, base: 0, t0: 0, countLeft: 0, events: [], next: 0, lastCount: 0, duration: 0 };
+const elapsed = () => player.playing && !player.paused ? (performance.now() - player.t0) / 1000 : 0;
+const position = () => player.base + (player.countLeft <= 0 ? elapsed() : 0);
+const countdownLeft = () => player.countLeft <= 0 ? 0 : Math.max(0, player.countLeft - elapsed());
 function skipTo(pos) { player.next = 0; while (player.next < player.events.length && player.events[player.next].time < pos) player.next++; }
-function start() {
-  const c = cur(); player.armed = false; player.events = []; player.duration = c.Duration;
+// countdown : true = avec décompte, false = sans. Par défaut : décompte seulement si on part du début.
+function start(countdown) {
+  const c = cur(); let skipped = 0; player.armed = false; player.events = []; player.duration = c.Duration;
   for (const t of c.Tracks) for (const q of t.Cues) {
     if (!lineFor(t, q)) continue;
     if (t.Kind === 2 && q.Lead > 0 && q.Time - q.Lead >= 0) player.events.push({ time: q.Time - q.Lead, run: () => echo(`Dans ${+q.Lead.toFixed(1)} s : ${q.Text.trim()}`) });
+    if (t.Kind !== 2 && tooLong(t, q)) { skipped++; continue; }
     player.events.push({ time: q.Time, run: t.Kind === 2 ? () => echo(">> " + q.Text.trim()) : () => fire(t, q) });
   }
   player.events.sort((a, b) => a.time - b.time);
-  if (player.base <= 0 || player.base >= c.Duration) player.base = -Math.max(0, state.countdown);
+  if (player.base < 0 || player.base >= c.Duration) player.base = 0;
+  player.countLeft = (countdown ?? player.base <= 0) ? Math.max(0, state.countdown) : 0;
   player.lastCount = Infinity; skipTo(player.base);
-  player.playing = true; player.paused = false; player.t0 = performance.now(); render();
+  player.playing = true; player.paused = false; player.t0 = performance.now();
+  if (skipped) echo(`Attention : ${skipped} repère(s) dépassent la limite du jeu (${MAX_BYTES} octets) et ne seront pas envoyés.`);
+  if (player.countLeft <= 0) announce();
+  rememberRun(); render();
 }
-function stop() { player.playing = player.paused = player.armed = false; player.base = 0; render(); }
+function announce() {
+  const mode = state.rehearsal ? " (répétition : rien n'est envoyé aux autres)" : "";
+  echo(player.base > 0 ? `Reprise à ${fmt(player.base).slice(0, 5)}${mode}.` : `C'est parti !${mode}`);
+  player.lastCount = 0;
+}
+function halt() { player.playing = player.paused = player.armed = false; player.base = 0; player.countLeft = 0; }
+function stop() { halt(); forgetRun(); render(); }
 function togglePause() {
   if (!player.playing) return;
-  if (player.paused) { player.t0 = performance.now(); player.paused = false; } else { player.base = position(); player.paused = true; }
-  render();
+  if (player.paused) { player.t0 = performance.now(); player.paused = false; }
+  else { if (player.countLeft > 0) player.countLeft = Math.max(0.01, countdownLeft()); else player.base = position(); player.paused = true; }
+  rememberRun(); render();
 }
-function seek(pos) { player.base = pos; player.t0 = performance.now(); skipTo(pos); }
+function seek(pos) { player.base = Math.max(0, pos); if (player.countLeft <= 0) player.t0 = performance.now(); skipTo(player.base); }
+
+// Lecture en cours, notée dans le navigateur pour la retrouver si la page est fermée ou rechargée.
+function rememberRun() {
+  state.run = { active: true, index: state.active, name: cur().Name, start: Date.now() + (countdownLeft() - position()) * 1000, pausedAt: player.paused ? position() : -1 };
+  save();
+}
+function forgetRun() { if (state.run && state.run.active) { state.run = null; save(); } }
+// La lecture interrompue, et la position où elle en serait maintenant. Efface la note si elle n'a plus de sens.
+function interrupted() {
+  const r = state.run; if (!r || !r.active || player.playing) return null;
+  const c = state.list[r.index];
+  if (!c || c.Name !== r.name) { forgetRun(); return null; }
+  const paused = r.pausedAt >= 0, pos = Math.max(0, paused ? r.pausedAt : (Date.now() - r.start) / 1000);
+  if (!(pos < c.Duration)) { forgetRun(); return null; }
+  return { c, pos, paused };
+}
 
 function tick() {
   if (player.playing && !player.paused) {
-    const pos = position();
-    if (pos < 0) {
-      const n = Math.ceil(-pos);
-      if (n < player.lastCount) { player.lastCount = n; echo(`Départ dans ${n}…`); }
-    } else {
-      if (player.lastCount !== 0) { player.lastCount = 0; echo(state.rehearsal ? "C'est parti ! (répétition : rien n'est envoyé aux autres)" : "C'est parti !"); }
+    if (player.countLeft > 0) {
+      const left = countdownLeft();
+      if (left > 0) { const n = Math.ceil(left); if (n < player.lastCount) { player.lastCount = n; echo(`Départ dans ${n}…`); } }
+      else { player.countLeft = 0; player.t0 = performance.now(); announce(); }
+    }
+    if (player.countLeft <= 0) {
+      const pos = position();
       while (player.next < player.events.length && player.events[player.next].time <= pos) player.events[player.next++].run();
-      if (pos >= player.duration) { player.playing = false; player.base = 0; echo("Chorégraphie terminée."); render(); }
+      if (pos >= player.duration) { player.playing = false; player.base = 0; forgetRun(); echo("Chorégraphie terminée."); render(); }
     }
   }
   updatePlayhead();
@@ -250,9 +296,11 @@ function updatePlayhead() {
   const clock = document.getElementById("clock");
   if (clock) { clock.textContent = `${fmt(pos)} / ${fmt(c.Duration)}`; clock.className = "clock " + (player.playing && !player.paused ? "green" : "soft"); }
   const st = document.getElementById("status");
-  if (st) st.textContent = player.armed ? `En attente de « ${state.trigger.trim()} » dans le chat…` : player.playing && pos < 0 ? "Décompte…" : "";
+  if (st) st.textContent = player.armed ? `En attente de « ${state.trigger.trim()} »…` : player.playing && player.countLeft > 0 ? `Décompte : ${Math.ceil(countdownLeft())}` : "";
+  const rp = document.getElementById("resumepos");
+  if (rp) { const it = interrupted(); if (!it) { render(); return; } if (!it.paused) rp.textContent = fmt(it.pos); }
   const ph = document.getElementById("playhead"); if (!ph) return;
-  const show = pos >= 0 && (player.playing || pos > 0);
+  const show = player.playing || pos > 0;
   ph.style.display = show ? "block" : "none";
   if (!show) return;
   const x = pos * state.zoom; ph.style.left = x + "px";
@@ -270,7 +318,16 @@ function render() {
   const word = state.trigger.trim();
   const opt = (arr, selIdx) => arr.map((x, i) => `<option value="${i}"${i === selIdx ? " selected" : ""}>${esc(x)}</option>`).join("");
 
-  let html = `
+  const it = interrupted();
+  let html = !it ? "" : `
+  <div class="resume"><div class="line">
+    <span class="gold">Lecture interrompue : « ${esc(it.c.Name)} ».</span>
+    <span>${it.paused ? `Elle était en pause à <b>${fmt(it.pos)}</b>.` : `Sans la coupure, elle en serait à <b id="resumepos">${fmt(it.pos)}</b> sur ${fmt(it.c.Duration)}.`}</span>
+    <span class="push"></span>
+    <button data-a="resume" class="gold" title="Reprend à l'endroit où la chorégraphie en serait sans la coupure : tu restes calé sur le reste du groupe. Les repères déjà passés ne sont pas rejoués.">${it.paused ? "Reprendre à cet endroit" : "Reprendre en rythme"}</button>
+    <button data-a="ignore">Ignorer</button>
+  </div></div>`;
+  html += `
   <div class="line">
     <select data-a="pick" style="width:240px">${opt(state.list.map(x => x.Name || "(sans nom)"), state.active)}</select>
     <button data-a="new">Nouvelle</button><button data-a="dup">Dupliquer</button>
@@ -286,11 +343,11 @@ function render() {
   </div>
   <hr>
   <div class="line">
-    ${!player.playing ? `<button class="main" data-a="play">${player.base > 0 ? "Reprendre d'ici" : "Lancer"}</button>`
+    ${!player.playing ? `<button class="main" data-a="play"${player.base > 0 ? ` title="Repart tout de suite de la tête de lecture, sans décompte. Les repères déjà passés ne sont pas rejoués."` : ""}>${player.base > 0 ? "Reprendre d'ici" : "Lancer"}</button>`
       : `<button class="main" data-a="pause">${player.paused ? "Continuer" : "Pause"}</button>`}
     <button data-a="stop">Stop</button>
     ${player.armed ? `<button data-a="stop">Annuler l'attente</button>`
-      : `<button data-a="arm"${player.playing || !word ? " disabled" : ""} title="Démarre dès que le mot de départ passe dans le chat, pour que tout le groupe parte en même temps.">Attendre le signal</button>`}
+      : `<button data-a="arm"${player.playing || !word ? " disabled" : ""} title="Démarre dès que le mot de départ passe dans le chat, pour que tout le groupe parte en même temps. Si la tête de lecture est placée plus loin, tout le monde repart de cet endroit.">Attendre le signal</button>`}
     <input type="text" data-f="trigger" value="${esc(state.trigger)}" placeholder="~go" style="width:80px"> Mot de départ
     <input type="number" data-f="countdown" min="0" max="30" value="${state.countdown}"> Décompte (s)
     ${player.armed ? `<button data-a="signal" class="gold">Simuler « ${esc(word)} » dans le chat</button>` : ""}
@@ -301,6 +358,12 @@ function render() {
     ${state.rehearsal ? `<span class="soft">rien n'est envoyé aux autres</span>` : `<span class="red">EN DIRECT : textes et emotes partent dans le jeu</span>`}
     <span class="push"></span>
     <input type="range" data-f="zoom" min="2" max="60" step="1" value="${state.zoom}" style="width:120px"> Zoom <span class="soft" id="zoomv">${state.zoom} px/s</span>
+  </div>
+  <div class="line">
+    <span>Aller à</span>
+    <input type="number" data-f="gmin" min="0" max="60" value="${gotoMin}"> min
+    <input type="number" data-f="gsec" min="0" max="59" value="${gotoSec}"> s
+    <button data-a="goto" title="Place la tête de lecture à ce temps. Ensuite : « Reprendre d'ici » pour repartir seul, ou « Attendre le signal » pour que tout le groupe reparte de là.">Placer la tête de lecture</button>
   </div>
   <div class="tl">
     <div class="heads">${c.Tracks.map((x, i) => `<div class="head k${x.Kind}${i === selTrack ? " sel" : ""}" data-track="${i}">${esc(x.Name || KIND[x.Kind])}</div>`).join("")}</div>
@@ -316,6 +379,7 @@ function render() {
       <input type="text" data-f="tname" value="${esc(t.Name)}" placeholder="Nom de la ligne" style="width:160px">
       <select data-f="tkind">${opt(KIND, t.Kind)}</select>
       ${t.Kind === 0 ? `<select data-f="tchan">${opt(CHANNELS.map(x => x[0]), t.Channel)}</select>` : ""}
+      ${t.Kind === 3 ? `<select data-f="tset" title="Les deux onglets de la fenêtre « Macros » du jeu.">${opt(MACRO_SETS, t.Channel === 1 ? 1 : 0)}</select>` : ""}
       ${t.Kind === 1 ? `<label title="Joue l'animation sans écrire « X danse. » dans le chat (ajoute « motion » à la commande)."><input type="checkbox" data-f="tsilent"${t.Silent ? " checked" : ""}> Sans phrase dans le journal</label>` : ""}
       <button data-a="up"${selTrack === 0 ? " disabled" : ""}>Monter</button>
       <button data-a="down"${selTrack >= c.Tracks.length - 1 ? " disabled" : ""}>Descendre</button>
@@ -333,13 +397,15 @@ function render() {
       <input type="number" data-f="qlen" step="1" min="0" max="${c.Duration}" value="${q.Length}">
       <span title="Largeur du bloc sur la frise. N'a aucun effet en jeu.">Durée affichée (s)</span>
     </div><div class="line">`;
-    if (qt.Kind === 0) html += `<input class="wide" type="text" data-f="qtext" maxlength="400" value="${esc(q.Text)}" placeholder="${CHANNELS[qt.Channel][1] ? "Texte envoyé en " + CHANNELS[qt.Channel][0] : "Commande complète, par exemple : /gpose"}">`;
+    if (qt.Kind === 0) html += `<input class="wide" type="text" data-f="qtext" maxlength="500" value="${esc(q.Text)}" placeholder="${CHANNELS[qt.Channel][1] ? "Texte envoyé en " + CHANNELS[qt.Channel][0] : "Commande complète, par exemple : /gpose"}">`;
     else if (qt.Kind === 1) html += `<input type="text" data-f="qtext" list="emotes" maxlength="60" value="${esc(q.Text)}" placeholder="/dance" style="width:260px"> <span class="soft">Commande de l'emote. Dans le jeu : liste complète des emotes, avec recherche.</span>`;
+    else if (qt.Kind === 3) html += `<input type="number" data-f="qtext" min="0" max="99" step="1" value="${macroNumber(q.Text) < 0 ? "" : macroNumber(q.Text)}" placeholder="0"> Numéro de la macro (0 à 99) <span class="soft">Dans le jeu : la liste de tes macros, avec leur nom. Le jeu ne joue qu'une macro à la fois.</span>`;
     else html += `<input class="wide" type="text" data-f="qtext" maxlength="300" value="${esc(q.Text)}" placeholder="Rappel visible par toi seul : « Déplace-toi vers la droite »">
       </div><div class="line"><input type="number" data-f="qlead" step="1" min="0" max="600" value="${q.Lead}"> Préavis (s) <span class="soft" id="leadinfo"></span>`;
     html += `</div><div class="line">
       <button data-a="test">Essayer maintenant</button><button data-a="dupcue">Dupliquer le repère</button><button data-a="delcue">Supprimer le repère</button>
-      <span class="soft" id="sendinfo"></span></div>`;
+      <span class="soft" id="sendinfo"></span></div>
+      ${qt.Kind === 0 ? `<div class="line"><span id="bytes" class="soft" title="Le jeu accepte 500 octets par message, commande du canal comprise (« /s » et l'espace). Une lettre accentuée compte pour 2, la plupart des symboles spéciaux pour 3."></span></div>` : ""}`;
   }
 
   app.innerHTML = html;
@@ -358,7 +424,13 @@ function updateInfo() {
   const si = document.getElementById("sendinfo"), line = lineFor(t, q);
   si.className = line ? "soft" : "red";
   si.textContent = !line ? (t.Kind === 0 && q.Text.trim() ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.")
-    : t.Kind === 2 ? "Visible par toi seul." : "Enverra : " + line;
+    : t.Kind === 2 ? "Visible par toi seul." : t.Kind === 3 ? "Lancera : " + line : "Enverra : " + line;
+  const by = document.getElementById("bytes");
+  if (by) {
+    const n = bytesOf(line), over = n > MAX_BYTES;
+    by.className = over ? "red" : n > MAX_BYTES * 0.9 ? "gold" : "soft";
+    by.textContent = !line ? "" : over ? `${n} / ${MAX_BYTES} : trop long de ${n - MAX_BYTES}. Le jeu refuserait ce message, il ne sera pas envoyé.` : `${n} / ${MAX_BYTES} caractères (limite du jeu)`;
+  }
   const tv = document.getElementById("qtimev"); if (tv) tv.textContent = fmt(q.Time);
 }
 
@@ -379,9 +451,9 @@ function drawTimeline() {
     const sorted = [...t.Cues].sort((a, b) => a.Time - b.Time);
     sorted.forEach((q, k) => {
       const x = q.Time * pps, w = Math.max(q.Length * pps, 8), next = k + 1 < sorted.length ? (sorted[k + 1].Time - (t.Kind === 2 ? sorted[k + 1].Lead : 0)) * pps : c.Duration * pps + 60;
-      const long = q.Length > 0 && w > 30, label = esc(q.Text || "(vide)");
+      const long = q.Length > 0 && w > 30, label = esc(!q.Text ? "(vide)" : t.Kind === 3 && macroNumber(q.Text) >= 0 ? "n° " + macroNumber(q.Text) : q.Text);
       if (t.Kind === 2 && q.Lead > 0) { const lx = Math.max(0, q.Time - q.Lead) * pps; h += `<div class="lead" style="left:${lx}px;width:${x - lx}px"></div>`; }
-      h += `<div class="cue k${t.Kind}${long ? " long" : ""}${q === selCue ? " sel" : ""}" data-cue="${t.Cues.indexOf(q)}" style="left:${x}px;max-width:${Math.max(w, next - x - 4)}px" title="${fmt(q.Time)}  ${label}">`
+      h += `<div class="cue k${t.Kind}${long ? " long" : ""}${q === selCue ? " sel" : ""}${tooLong(t, q) ? " over" : ""}" data-cue="${t.Cues.indexOf(q)}" style="left:${x}px;max-width:${Math.max(w, next - x - 4)}px" title="${fmt(q.Time)}  ${label}">`
         + `<div class="blk" style="width:${w}px">${long ? `<span>${label}</span>` : ""}</div>${long ? "" : `<span>${label}</span>`}</div>`;
     });
     h += `</div>`;
@@ -408,7 +480,7 @@ app.addEventListener("click", e => {
   if (head) { selTrack = +head.dataset.track; selCue = null; render(); return; }
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const c = cur(), t = c.Tracks[selTrack], a = b.dataset.a;
-  if (a === "new") { stop(); state.list.push({ Name: "Nouvelle chorégraphie", Duration: 60, Tracks: KIND.map((k, i) => ({ Name: ["Paroles", "Emotes", "Rappels"][i], Kind: i, Channel: 0, Silent: false, Cues: [] })) }); state.active = state.list.length - 1; selCue = null; }
+  if (a === "new") { stop(); state.list.push({ Name: "Nouvelle chorégraphie", Duration: 60, Tracks: ["Paroles", "Emotes", "Rappels"].map((k, i) => ({ Name: k, Kind: i, Channel: 0, Silent: false, Cues: [] })) }); state.active = state.list.length - 1; selCue = null; }
   else if (a === "dup") { const copy = JSON.parse(JSON.stringify(c)); copy.Name += " (copie)"; state.list.push(copy); state.active = state.list.length - 1; selCue = null; }
   else if (a === "del") { if (!confirm(`Supprimer « ${c.Name} » ?`)) return; stop(); state.list.splice(state.active, 1); selCue = null; }
   else if (a === "copy") {
@@ -421,8 +493,11 @@ app.addEventListener("click", e => {
   else if (a === "play") { start(); return; }
   else if (a === "pause") { togglePause(); return; }
   else if (a === "stop") { stop(); return; }
-  else if (a === "arm") { stop(); player.armed = true; }
-  else if (a === "signal") { chat("party", `(Partenaire) ${state.trigger.trim()}`); player.base = 0; start(); return; }
+  else if (a === "arm") { const pos = player.playing ? 0 : player.base; stop(); player.base = pos; player.armed = true; }
+  else if (a === "signal") { chat("party", `(Partenaire) ${state.trigger.trim()}`); start(true); return; }
+  else if (a === "goto") { seek(Math.min(gotoMin * 60 + gotoSec, c.Duration)); if (player.playing) rememberRun(); }
+  else if (a === "resume") { const it = interrupted(); if (!it) return; state.active = state.run.index; selCue = null; halt(); player.base = it.pos; start(false); return; }
+  else if (a === "ignore") { stop(); return; }
   else if (a === "addtrack") { const k = +b.dataset.k; c.Tracks.push({ Name: KIND[k], Kind: k, Channel: 0, Silent: false, Cues: [] }); selTrack = c.Tracks.length - 1; selCue = null; }
   else if (a === "up") { [c.Tracks[selTrack - 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack - 1]]; selTrack--; }
   else if (a === "down") { [c.Tracks[selTrack + 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack + 1]]; selTrack++; }
@@ -447,6 +522,9 @@ function onField(e, final) {
     const m = num(app.querySelector("[data-f=dmin]").value, 0, 60, 1), s = num(app.querySelector("[data-f=dsec]").value, 0, 59, 0);
     c.Duration = num(m * 60 + s, 5, 3600, 60); clampChoreo(c);
   }
+  else if (f === "gmin") { gotoMin = Math.round(num(el.value, 0, 60, 0)); return; }
+  else if (f === "gsec") { gotoSec = Math.round(num(el.value, 0, 59, 0)); return; }
+  else if (f === "tset") { t.Channel = +el.value; full = true; }
   else if (f === "trigger") state.trigger = el.value;
   else if (f === "countdown") state.countdown = Math.round(num(el.value, 0, 30, 3));
   else if (f === "rehearsal") { state.rehearsal = el.checked; full = true; }
@@ -501,7 +579,7 @@ document.addEventListener("pointermove", e => {
   drawTimeline(); updatePlayhead(); updateInfo();
   const f = app.querySelector("[data-f=qtime]"); if (f) f.value = drag.cue.Time;
 });
-document.addEventListener("pointerup", () => { if (drag && drag.moved) save(); if (seeking && !player.playing) render(); drag = null; seeking = false; });
+document.addEventListener("pointerup", () => { if (drag && drag.moved) save(); if (seeking && player.playing) rememberRun(); if (seeking && !player.playing) render(); drag = null; seeking = false; });
 render();
 requestAnimationFrame(tick);
 </script>

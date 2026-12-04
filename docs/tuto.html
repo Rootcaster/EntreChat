@@ -22,10 +22,10 @@
 <section>
   <span class="eyebrow">Tutoriel</span>
   <h1 style="font-size:clamp(2rem,7vw,3.2rem)">Ta première chorégraphie</h1>
-  <p class="lead">Huit étapes, de la page blanche au numéro joué à plusieurs. Tout se fait de la même façon dans le plugin et dans l'<a href="atelier.html">atelier web</a> : ouvre l'atelier dans un autre onglet pour suivre en même temps.</p>
+  <p class="lead">Neuf étapes, de la page blanche au numéro joué à plusieurs. Tout se fait de la même façon dans le plugin et dans l'<a href="atelier.html">atelier web</a> : ouvre l'atelier dans un autre onglet pour suivre en même temps.</p>
   <div class="toc">
     <a href="#e1">1 · Ouvrir</a><a href="#e2">2 · Créer</a><a href="#e3">3 · Les lignes</a><a href="#e4">4 · Les repères</a>
-    <a href="#e5">5 · Les échos</a><a href="#e6">6 · Répéter</a><a href="#e7">7 · Jouer en vrai</a><a href="#e8">8 · À plusieurs</a><a href="#web">Web ou jeu ?</a>
+    <a href="#e5">5 · Les échos</a><a href="#e6">6 · Répéter</a><a href="#e7">7 · Jouer en vrai</a><a href="#e8">8 · À plusieurs</a><a href="#e9">9 · Reprendre</a><a href="#web">Web ou jeu ?</a>
   </div>
 </section>
 
@@ -58,12 +58,13 @@
   <span class="n">3</span>
   <div>
     <h2>Choisir ses lignes</h2>
-    <p>Sous la frise, les boutons <span class="ui k0">+ Texte</span> <span class="ui k1">+ Emote</span> <span class="ui k2">+ Écho privé</span> ajoutent une ligne. Clique sur le nom d'une ligne pour la sélectionner et la régler.</p>
+    <p>Sous la frise, les boutons <span class="ui k0">+ Texte</span> <span class="ui k1">+ Emote</span> <span class="ui k2">+ Écho privé</span> <span class="ui k3">+ Macro</span> ajoutent une ligne. Clique sur le nom d'une ligne pour la sélectionner et la régler.</p>
     <table>
       <tr><th>Ligne</th><th>Ce qu'elle fait</th><th>Son réglage</th></tr>
       <tr><td class="k0"><b>Texte</b></td><td>Envoie une phrase dans le chat.</td><td>Le canal : Dire, Émote libre (<code>/em</code>), Crier, Hurler, Groupe, Alliance, Compagnie libre, ou « Commande libre » pour taper une commande entière.</td></tr>
       <tr><td class="k1"><b>Emote</b></td><td>Joue une emote du jeu.</td><td>« Sans phrase dans le journal » joue l'animation sans écrire « X danse. » dans le chat.</td></tr>
       <tr><td class="k2"><b>Écho privé</b></td><td>Affiche un rappel que tu es seul à voir.</td><td>Aucun : le préavis se règle repère par repère.</td></tr>
+      <tr><td class="k3"><b>Macro</b></td><td>Lance une de tes macros du jeu.</td><td>L'onglet de la fenêtre « Macros » : Individuelles ou Partagées. Chaque repère porte le numéro de la macro, de 0 à 99.</td></tr>
     </table>
     <p>Tu peux avoir plusieurs lignes du même type, par exemple une ligne Texte en Dire et une autre en Groupe. <span class="ui">Monter</span> et <span class="ui">Descendre</span> changent leur ordre.</p>
   </div>
@@ -88,6 +89,20 @@
       </div>
       <figcaption>Sans durée affichée, un repère est un petit bloc suivi de son texte. Avec une durée, le bloc s'étire et porte son texte.</figcaption>
     </figure>
+    <h3>La limite du chat</h3>
+    <p>Le jeu n'accepte pas de texte infini : un message tient en <b>500 caractères</b>, commande du canal comprise (« /s » et l'espace comptent). Sous chaque repère de texte, un compteur du type <span class="ui">412 / 500</span> te dit où tu en es.</p>
+    <ul>
+      <li>Une lettre accentuée compte pour 2, la plupart des symboles spéciaux pour 3 : c'est ainsi que le jeu compte.</li>
+      <li>Un repère trop long est entouré de rouge sur la frise. Il n'est pas envoyé, et un message te le signale au lancement.</li>
+      <li>Pour un long texte, coupe-le en plusieurs repères espacés de quelques secondes : c'est aussi plus agréable à lire pour le public.</li>
+    </ul>
+    <h3>Les macros</h3>
+    <p>Sur une ligne Macro, un repère lance la macro dont il porte le numéro. En jeu, tu la choisis dans la liste de tes macros, avec leur nom.</p>
+    <ul>
+      <li>Le jeu ne joue qu'une macro à la fois : en lancer une interrompt celle qui tourne encore. Laisse-leur le temps de finir.</li>
+      <li>Les numéros sont propres à chacun. Si tu partages la chorégraphie, tes partenaires devront ranger leurs macros aux mêmes numéros, ou adapter leur copie.</li>
+      <li>En répétition, la macro n'est pas lancée : seul son nom s'affiche.</li>
+    </ul>
     <p>Pour une emote, tape sa commande (<code>/dance</code>, <code>/bow</code>…). En jeu, tu la choisis dans la liste complète des emotes, avec une recherche.</p>
   </div>
 </section>
@@ -118,7 +133,7 @@
     <h2>Répéter sans déranger</h2>
     <p>La case <span class="ui">Répétition</span> est cochée par défaut. Tant qu'elle l'est, rien n'est envoyé aux autres : chaque texte et chaque emote s'affiche chez toi, précédé de « [Répétition] ».</p>
     <ul>
-      <li><span class="ui">Lancer</span> démarre après le <b>décompte</b> (3 secondes par défaut, réglable).</li>
+      <li><span class="ui">Lancer</span> démarre après le <b>décompte</b> (3 secondes par défaut, réglable). La tête de lecture attend la fin du décompte pour avancer.</li>
       <li><span class="ui">Pause</span> fige la lecture, <span class="ui">Stop</span> revient au début.</li>
       <li>Un <b>clic sur la règle</b> graduée place la tête de lecture. Le bouton devient <span class="ui">Reprendre d'ici</span> : pratique pour retravailler seulement la fin.</li>
       <li>Le curseur <b>Zoom</b> resserre ou étale la frise.</li>
@@ -139,7 +154,7 @@
   <span class="n">7</span>
   <div>
     <h2>Jouer en vrai</h2>
-    <p>Décoche <span class="ui">Répétition</span>. Un avertissement rouge « EN DIRECT » s'affiche : à partir de là, les textes partent dans le chat et ton personnage fait les emotes.</p>
+    <p>Décoche <span class="ui">Répétition</span>. Un avertissement rouge « EN DIRECT » s'affiche : à partir de là, les textes partent dans le chat, ton personnage fait les emotes et tes macros sont lancées.</p>
     <ul>
       <li>Les échos privés restent privés, en direct comme en répétition.</li>
       <li>Deux repères placés au même instant partent l'un après l'autre, à un tiers de seconde d'écart, pour que le jeu les accepte tous les deux.</li>
@@ -179,6 +194,34 @@
   </div>
 </section>
 
+<section class="step" id="e9" style="--c:var(--k3)">
+  <span class="n">9</span>
+  <div>
+    <h2>Reprendre en cours de route</h2>
+    <p>Un raté, une déconnexion, un plantage : pas besoin de tout recommencer. Les repères déjà passés ne sont jamais rejoués.</p>
+    <h3>Repartir d'un temps précis</h3>
+    <ul>
+      <li>Sous les boutons de lecture, règle <b>Aller à</b> en minutes et en secondes, puis clique sur <span class="ui">Placer la tête de lecture</span>. Un clic sur la règle fait la même chose à la souris.</li>
+      <li><b>Seul</b> : <span class="ui">Reprendre d'ici</span> repart tout de suite, sans décompte.</li>
+      <li><b>À plusieurs</b> : chacun place sa tête de lecture au même temps, clique sur <span class="ui">Attendre le signal</span>, et le mot de départ relance tout le groupe de cet endroit, après le décompte.</li>
+    </ul>
+    <h3>Après un plantage du jeu ou du plugin</h3>
+    <p>EntreChat note l'heure de départ de chaque lecture. Si le jeu ou le plugin s'arrête en plein numéro, la fenêtre se rouvre toute seule au retour avec un bandeau « Lecture interrompue ».</p>
+    <figure>
+      <div class="frise">
+        <div class="bar" style="margin:0"><span class="k2">Lecture interrompue : « Entrée en scène ». Sans la coupure, elle en serait à 00:42.</span><span class="ui">Reprendre en rythme</span></div>
+      </div>
+      <figcaption>Le temps affiché continue d'avancer : c'est l'endroit où en sont tes partenaires, qui n'ont pas arrêté de danser.</figcaption>
+    </figure>
+    <ul>
+      <li><span class="ui">Reprendre en rythme</span> repart exactement à cet endroit. Tu restes calé sur le groupe, quel que soit le temps perdu.</li>
+      <li>Si la lecture était en pause au moment de la coupure, le bouton propose de reprendre là où elle s'était arrêtée.</li>
+      <li><span class="ui">Ignorer</span> ferme le bandeau. Il disparaît aussi tout seul une fois la durée de la chorégraphie écoulée.</li>
+    </ul>
+    <p class="soft">L'atelier web fait la même chose si tu fermes ou recharges la page pendant une lecture.</p>
+  </div>
+</section>
+
 <section id="web">
   <span class="eyebrow">Bon à savoir</span>
   <h2>Atelier web ou plugin ?</h2>
@@ -187,6 +230,7 @@
     <tr><th></th><th>Atelier web</th><th>Plugin en jeu</th></tr>
     <tr><td><b>Envoi</b></td><td>Rien n'est envoyé : le chat à droite est une simulation.</td><td>Envoie réellement, hors du mode répétition.</td></tr>
     <tr><td><b>Emotes</b></td><td>Un échantillon d'emotes est proposé, mais tu peux taper n'importe quelle commande.</td><td>La liste complète du jeu, avec une recherche.</td></tr>
+    <tr><td><b>Macros</b></td><td>Simulées : l'atelier ne connaît pas tes macros, il affiche seulement leur numéro.</td><td>Lancées pour de vrai, et listées avec leur nom.</td></tr>
     <tr><td><b>Sauvegarde</b></td><td>Dans ce navigateur, sur cet appareil. Garde le code de tes chorégraphies importantes.</td><td>Dans le dossier de configuration de Dalamud.</td></tr>
     <tr><td><b>Suppression</b></td><td>Une confirmation est demandée.</td><td>Il faut maintenir <kbd>Ctrl</kbd> en cliquant sur Supprimer.</td></tr>
   </table>

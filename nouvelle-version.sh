@@ -16,6 +16,10 @@ fi
 
 sed -i "s#<Version>[^<]*</Version>#<Version>${version}</Version>#" EntreChat.csproj
 
+if ! grep -q "^## ${version}\b" CHANGELOG.md; then
+  echo "Attention : CHANGELOG.md n'a pas de section « ## ${version} ». Ajoute les notes de version avant de publier." >&2
+fi
+
 dotnet build -c Release --nologo -v quiet
 
 zip="bin/Release/EntreChat/latest.zip"

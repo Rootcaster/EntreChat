@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EntreChat</title>
-<meta name="description" content="EntreChat, un plugin Dalamud gratuit pour FINAL FANTASY XIV : une frise de temps qui joue ta chorégraphie, textes, emotes et rappels privés.">
+<meta name="description" content="EntreChat, un plugin Dalamud gratuit pour FINAL FANTASY XIV : une frise de temps qui joue ta chorégraphie, textes, emotes, macros et rappels privés.">
 <meta property="og:title" content="EntreChat">
 <meta property="og:description" content="Une frise de temps pour régler une chorégraphie dans FINAL FANTASY XIV.">
 <meta property="og:image" content="https://rootcaster.github.io/EntreChat/assets/icon.png">
@@ -59,13 +59,15 @@
 
 <section>
   <span class="eyebrow">Le principe</span>
-  <h2>Trois sortes de lignes</h2>
+  <h2>Quatre sortes de lignes</h2>
   <p>Tu fixes la durée du numéro, puis tu ajoutes autant de lignes que tu veux. Chaque ligne a un rôle, et chaque bloc posé dessus se déclenche quand la tête de lecture l'atteint.</p>
   <div class="cards">
     <div class="card" style="--c:var(--k0)"><h3>Texte</h3><p>Une phrase envoyée dans un canal : Dire, Crier, Hurler, Groupe, Alliance, Compagnie libre ou <code>/em</code>. Une ligne peut aussi lancer une commande libre.</p></div>
     <div class="card" style="--c:var(--k1)"><h3>Emote</h3><p>Une emote du jeu, choisie dans la liste complète avec une recherche. Une case permet de jouer l'animation sans phrase dans le journal.</p></div>
     <div class="card" style="--c:var(--k2)"><h3>Écho privé</h3><p>Un rappel que tu es seul à voir, avec un préavis réglable : « Dans 15 s : déplace-toi vers la droite », puis le rappel au moment voulu.</p></div>
+    <div class="card" style="--c:var(--k3)"><h3>Macro</h3><p>Une de tes macros du jeu, individuelle ou partagée, lancée par son numéro. Pratique pour enchaîner plusieurs actions d'un seul repère.</p></div>
   </div>
+  <p class="soft">Le plugin connaît la limite du jeu : un message de chat tient en 500 caractères, canal compris. Un compteur te prévient avant que tu la dépasses.</p>
 </section>
 
 <section>
@@ -74,6 +76,7 @@
   <div class="cards">
     <div class="card"><h3>Départ sur un mot</h3><p>Chaque danseur clique sur « Attendre le signal ». Quand le mot de départ (<code>~go</code> par défaut) passe dans le chat, tout le groupe démarre ensemble.</p></div>
     <div class="card"><h3>Mode répétition</h3><p>Coché par défaut : rien n'est envoyé aux autres, tout s'affiche chez toi. Tu vérifies le minutage sans déranger personne.</p></div>
+    <div class="card"><h3>Reprise après une coupure</h3><p>Le jeu ou le plugin a planté en plein numéro ? À la réouverture, « Reprendre en rythme » te recale à l'endroit où en est le reste du groupe.</p></div>
     <div class="card"><h3>Code de partage</h3><p>Une chorégraphie tient dans un code <code>CHOR1:…</code>. Tu le colles sur Discord, tes partenaires l'importent en un clic.</p></div>
     <div class="card"><h3>Atelier hors jeu</h3><p>L'<a href="atelier.html">atelier web</a> reproduit la fenêtre du plugin. Tu prépares ton numéro sans lancer le jeu, puis tu l'importes avec son code.</p></div>
   </div>
@@ -95,6 +98,32 @@
     <p class="warn">EntreChat est un outil tiers, comme tous les plugins Dalamud. Il n'est pas autorisé par Square Enix : tu l'utilises à tes risques.</p>
   </div>
   <p class="soft">Tout reste en local : aucun compte, aucun serveur. La seule chose qui quitte ton ordinateur, ce sont les textes et les emotes que la chorégraphie envoie dans le jeu quand tu la lances hors du mode répétition.</p>
+</section>
+
+<section id="notes">
+  <span class="eyebrow">Nouveautés</span>
+  <h2>Notes de version</h2>
+  <div class="panel notes">
+    <div>
+      <h3>0.2.0.0 <span>4 décembre 2026</span></h3>
+      <ul>
+        <li><b>Ligne Macro</b> : une quatrième sorte de ligne lance tes macros du jeu, individuelles ou partagées, par leur numéro. En jeu, la liste affiche leur nom.</li>
+        <li><b>Limite du chat</b> : un compteur montre la taille de chaque texte face aux 500 caractères acceptés par le jeu, canal compris. Un repère trop long est entouré de rouge et n'est pas envoyé.</li>
+        <li><b>Reprise après une coupure</b> : si le jeu ou le plugin plante pendant une lecture, la fenêtre propose à la réouverture de « Reprendre en rythme », à l'endroit où la chorégraphie en serait.</li>
+        <li><b>Aller à un temps précis</b> : « Aller à » place la tête de lecture à la minute et à la seconde voulues.</li>
+        <li><b>Départ sur signal en cours de route</b> : « Attendre le signal » repart maintenant de la tête de lecture, après le décompte. Tout le groupe peut reprendre ensemble au milieu du numéro.</li>
+        <li>La tête de lecture ne recule plus pendant le décompte, qui s'affiche à part.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>0.1.0.1 <span>3 décembre 2026</span></h3>
+      <ul><li>Fiche du plugin : mention de Claude et de la licence MIT.</li></ul>
+    </div>
+    <div>
+      <h3>0.1.0.0 <span>3 décembre 2026</span></h3>
+      <ul><li>Première version : frise de temps, lignes Texte, Emote et Écho privé, mode répétition, départ sur un mot du chat, code de partage.</li></ul>
+    </div>
+  </div>
 </section>
 </main>
 

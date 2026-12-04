@@ -2,8 +2,8 @@
 
 <img src="images/icon.png" width="96" alt="Icône d'EntreChat : une frise de trois lignes traversée par une tête de lecture à oreilles de chat">
 
-Une frise de temps pour régler une chorégraphie dans FINAL FANTASY XIV : les textes, les emotes
-et les rappels privés partent tout seuls, au moment prévu. Création de fan gratuite et non
+Une frise de temps pour régler une chorégraphie dans FINAL FANTASY XIV : les textes, les emotes,
+les macros et les rappels privés partent tout seuls, au moment prévu. Création de fan gratuite et non
 officielle, par RootCaster.
 
 ## Installer
@@ -32,6 +32,11 @@ ligne a un rôle :
   de jouer l'animation sans phrase dans le journal.
 - **Écho privé** : un rappel que tu es seul à voir, avec un préavis réglable. Un repère à 0:25 avec
   15 s de préavis affiche « Dans 15 s : Déplace-toi vers la droite » à 0:10, puis le rappel à 0:25.
+- **Macro** : une de tes macros du jeu, individuelle ou partagée, lancée par son numéro. Le jeu ne
+  joue qu'une macro à la fois.
+
+Le jeu n'accepte que 500 caractères par message, commande du canal comprise. Un compteur l'affiche
+sous chaque texte ; un repère trop long est entouré de rouge et n'est pas envoyé.
 
 Sur la frise : double-clic pour poser un repère, glisser pour le déplacer, clic sur la règle pour
 placer la tête de lecture.
@@ -43,6 +48,10 @@ Autour de la lecture :
 - **Départ sur un mot du chat** (`~go` par défaut) : chaque danseur clique sur « Attendre le
   signal », et tout le groupe part quand le mot passe dans le chat.
 - **Décompte** avant le départ.
+- **Reprise en cours de route** : « Aller à » place la tête de lecture à un temps précis, pour
+  repartir seul (« Reprendre d'ici ») ou tous ensemble (« Attendre le signal »).
+- **Reprise après un plantage** : si le jeu ou le plugin s'arrête en plein numéro, la fenêtre
+  propose au retour de « Reprendre en rythme », à l'endroit où en est le reste du groupe.
 - **Code de partage** `CHOR1:…` pour donner une chorégraphie à tes partenaires.
 
 ## Site, tutoriel et atelier web
@@ -81,9 +90,15 @@ L'archive à distribuer est `bin/Release/EntreChat/latest.zip`.
 ./nouvelle-version.sh 0.2.0.0
 ```
 
+Avant de lancer le script, ajoute les nouveautés en tête de [`CHANGELOG.md`](CHANGELOG.md), sous
+un titre `## 0.2.0.0 — date`, et recopie-les dans le champ `Changelog` de `EntreChat.json` : c'est
+ce que Dalamud affiche aux joueurs. L'action GitHub reprend cette section pour la Release.
+
 Le script met le numéro dans le projet et compile. Il reste à pousser le commit et l'étiquette
 `v0.2.0.0` : l'action GitHub crée alors la Release avec `latest.zip`, et le dépôt commun
 [DalamudPlugins](https://github.com/Rootcaster/DalamudPlugins) reprend la nouvelle version tout seul.
+
+Les nouveautés de chaque version sont dans [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Conçu avec Claude
 

@@ -15,6 +15,8 @@ public enum TrackKind
     Emote = 1,
     /// <summary>Rappel privé, visible seulement par soi.</summary>
     Echo = 2,
+    /// <summary>Macro du joueur (individuelle ou partagée), lancée par son numéro.</summary>
+    Macro = 3,
 }
 
 /// <summary>Un repère posé sur une ligne.</summary>
@@ -22,7 +24,7 @@ public class Cue
 {
     /// <summary>Moment du repère, en secondes depuis le début.</summary>
     public float Time;
-    /// <summary>Texte à dire, commande d'emote ou rappel, selon la ligne.</summary>
+    /// <summary>Texte à dire, commande d'emote, rappel ou numéro de macro (0 à 99), selon la ligne.</summary>
     public string Text = "";
     /// <summary>Écho seulement : secondes d'avance du préavis (« Dans 15 s : … »). 0 = pas de préavis.</summary>
     public float Lead;
@@ -34,7 +36,7 @@ public class Track
 {
     public string Name = "";
     public TrackKind Kind;
-    /// <summary>Index dans <see cref="Channels.All"/>. Ligne de texte seulement.</summary>
+    /// <summary>Ligne de texte : index dans <see cref="Channels.All"/>. Ligne de macro : 0 = individuelles, 1 = partagées.</summary>
     public int Channel;
     /// <summary>Emote seulement : pas de phrase dans le journal (ajoute « motion »).</summary>
     public bool Silent;
@@ -60,7 +62,7 @@ public class Choreography
         foreach (var t in this.Tracks)
         {
             t.Name ??= "";
-            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 2);
+            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 3);
             t.Channel = Math.Clamp(t.Channel, 0, Channels.All.Length - 1);
             t.Cues ??= [];
             t.Cues.RemoveAll(c => c == null);
@@ -91,6 +93,29 @@ public static class Channels
         ("Compagnie libre", "/fc"),
         ("Commande libre", ""),
     ];
+}
+
+/// <summary>Limite du jeu : un message de chat, commande du canal comprise, tient en 500 octets.</summary>
+public static class ChatLimits
+{
+    public const int MaxBytes = 500;
+
+    /// <summary>Taille d'une ligne telle que le jeu la compte : en octets UTF-8 (une lettre accentuée en vaut 2).</summary>
+    public static int Bytes(string line) => Encoding.UTF8.GetByteCount(line);
+}
+
+/// <summary>Macros du joueur : deux jeux de 100, numérotés de 0 à 99 comme dans le jeu.</summary>
+public static class Macros
+{
+    public const int Count = 100;
+    public static readonly string[] Sets = ["Individuelles", "Partagées"];
+
+    public static int SetOf(Track t) => t.Channel == 1 ? 1 : 0;
+
+    public static bool TryNumber(string? text, out int number) =>
+        int.TryParse((text ?? "").Trim(), out number) && number is >= 0 and < Count;
+
+    public static string Label(int set, int number) => $"Macro {(set == 1 ? "partagée" : "individuelle")} n° {number}";
 }
 
 /// <summary>Code à copier pour partager une chorégraphie. Même format que la page d'aperçu.</summary>

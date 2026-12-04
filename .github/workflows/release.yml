@@ -27,8 +27,15 @@ jobs:
       - name: Compiler
         run: dotnet build -c Release --nologo
 
+      # Reprend la section de CHANGELOG.md qui porte le numéro de l'étiquette.
+      - name: Extraire les notes de version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '/^## /{on = index($0, "## " v " ") == 1 || $0 == "## " v; next} on' CHANGELOG.md > notes-version.md
+          cat notes-version.md
+
       - name: Créer la Release
         uses: softprops/action-gh-release@v2
         with:
           files: bin/Release/EntreChat/latest.zip
-          generate_release_notes: true
+          body_path: notes-version.md

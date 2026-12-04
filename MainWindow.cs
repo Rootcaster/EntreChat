@@ -21,9 +21,10 @@ public sealed class MainWindow : Window
         new(0.36f, 0.62f, 0.90f, 1f),
         new(0.85f, 0.45f, 0.75f, 1f),
         new(0.90f, 0.72f, 0.35f, 1f),
+        new(0.36f, 0.79f, 0.72f, 1f),
     ];
 
-    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé"];
+    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé", "Macro"];
     private static readonly float[] TickSteps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 
     private readonly Plugin plugin;
@@ -33,6 +34,8 @@ public sealed class MainWindow : Window
     private float dragOffset;
     private bool seeking;
     private string emoteFilter = "";
+    private int gotoMinutes;
+    private int gotoSeconds;
     private string message = "";
     private bool messageIsError;
     private DateTime lastSave = DateTime.UtcNow;
@@ -62,6 +65,7 @@ public sealed class MainWindow : Window
         this.selTrack = Math.Clamp(this.selTrack, 0, Math.Max(0, c.Tracks.Count - 1));
         if (this.selCue != null && !c.Tracks.Any(t => t.Cues.Contains(this.selCue))) this.selCue = null;
 
+        this.DrawInterrupted();
         this.DrawChoreographyBar(c);
         ImGui.Separator();
         this.DrawTransport(c);
@@ -88,6 +92,31 @@ public sealed class MainWindow : Window
     }
 
     private static uint Col(Vector4 v, float alpha = 1f) => ImGui.GetColorU32(new Vector4(v.X, v.Y, v.Z, v.W * alpha));
+
+    // ---------------------------------------------------------------- reprise après plantage
+
+    /// <summary>Bandeau affiché quand une lecture a été coupée par un plantage du jeu ou du plugin.</summary>
+    private void DrawInterrupted()
+    {
+        if (!this.Player.TryGetInterrupted(out var c, out var pos, out var paused)) return;
+        ImGui.TextColored(Gold, $"Lecture interrompue : « {c.Name} ».");
+        ImGui.SameLine();
+        ImGui.TextColored(this.Config.Rehearsal ? Soft : Red, this.Config.Rehearsal ? "(répétition)" : "(EN DIRECT)");
+        ImGui.TextUnformatted(paused ? $"Elle était en pause à {FormatTime(pos)}." : $"Sans la coupure, elle en serait à {FormatTime(pos)} sur {FormatTime(c.Duration)}.");
+        ImGui.SameLine();
+        if (ImGui.Button(paused ? "Reprendre à cet endroit" : "Reprendre en rythme"))
+        {
+            this.Config.Active = this.Config.RunIndex;
+            this.selCue = null;
+            this.Player.StartAt(c, pos);
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Reprend à l'endroit où la chorégraphie en serait sans la coupure :\ntu restes calé sur le reste du groupe. Les repères déjà passés ne sont pas rejoués.");
+        ImGui.SameLine();
+        if (ImGui.Button("Ignorer")) this.Player.Stop();
+        ImGui.Separator();
+    }
 
     // ---------------------------------------------------------------- chorégraphie
 
@@ -141,7 +170,7 @@ public sealed class MainWindow : Window
         if (ImGui.Button("Copier le code"))
         {
             ImGui.SetClipboardText(ShareCode.Encode(c));
-            this.Say("Code copié : colle-le à tes partenaires, ou dans la page d'aperçu.", false);
+            this.Say("Code copié : colle-le à tes partenaires, ou dans l'atelier web.", false);
         }
 
         ImGui.SameLine();
@@ -217,6 +246,7 @@ public sealed class MainWindow : Window
         if (!player.Playing)
         {
             if (ImGui.Button(player.Position > 0 ? "Reprendre d'ici" : "Lancer", new Vector2(120, 0))) player.Start(c);
+            if (player.Position > 0 && ImGui.IsItemHovered()) ImGui.SetTooltip("Repart tout de suite de la tête de lecture, sans décompte.\nLes repères déjà passés ne sont pas rejoués.");
         }
         else if (ImGui.Button(player.Paused ? "Continuer" : "Pause", new Vector2(120, 0)))
         {
@@ -240,7 +270,7 @@ public sealed class MainWindow : Window
 
         ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("La chorégraphie démarre dès que le mot de départ passe dans le chat,\nécrit par toi ou par quelqu'un d'autre. Tout le groupe part ainsi en même temps.");
+            ImGui.SetTooltip("La chorégraphie démarre dès que le mot de départ passe dans le chat,\nécrit par toi ou par quelqu'un d'autre. Tout le groupe part ainsi en même temps.\nSi la tête de lecture est placée plus loin, tout le monde repart de cet endroit.");
 
         ImGui.SameLine();
         ImGui.SetNextItemWidth(80);
@@ -252,8 +282,8 @@ public sealed class MainWindow : Window
 
         ImGui.TextColored(player.Playing && !player.Paused ? Green : Soft, $"{FormatTime(player.Position)} / {FormatTime(c.Duration)}");
         ImGui.SameLine();
-        if (player.Armed) ImGui.TextColored(Gold, $"En attente de « {word} » dans le chat…");
-        else if (player.Playing && player.Position < 0) ImGui.TextColored(Gold, "Décompte…");
+        if (player.Armed) ImGui.TextColored(Gold, $"En attente de « {word} »…");
+        else if (player.Playing && player.CountdownLeft > 0) ImGui.TextColored(Gold, $"Décompte : {Math.Ceiling(player.CountdownLeft):0}");
         else ImGui.TextUnformatted(" ");
 
         ImGui.SameLine(260);
@@ -267,6 +297,24 @@ public sealed class MainWindow : Window
         ImGui.SameLine(ImGui.GetWindowWidth() - 190);
         ImGui.SetNextItemWidth(120);
         ImGui.SliderFloat("Zoom", ref this.Config.Zoom, 2, 60, "%.0f px/s");
+
+        // Aller à un temps précis : pour reprendre en cours de route, seul ou à plusieurs.
+        ImGui.TextUnformatted("Aller à");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(90);
+        if (ImGui.InputInt("min##gmin", ref this.gotoMinutes)) this.gotoMinutes = Math.Clamp(this.gotoMinutes, 0, 60);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(90);
+        if (ImGui.InputInt("s##gsec", ref this.gotoSeconds)) this.gotoSeconds = Math.Clamp(this.gotoSeconds, 0, 59);
+        ImGui.SameLine();
+        if (ImGui.Button("Placer la tête de lecture"))
+        {
+            player.Seek(Math.Min((this.gotoMinutes * 60) + this.gotoSeconds, c.Duration));
+            player.CommitSeek();
+        }
+
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Place la tête de lecture à ce temps. Ensuite : « Reprendre d'ici » pour repartir seul,\nou « Attendre le signal » pour que tout le groupe reparte de là.");
     }
 
     // ---------------------------------------------------------------- frise
@@ -359,6 +407,7 @@ public sealed class MainWindow : Window
                 dl.AddRectFilled(new Vector2(x, y + 4), new Vector2(x + w, y + RowHeight - 6), Col(color, cue.Length > 0 ? 0.55f : 1f), 3);
                 dl.AddRectFilled(new Vector2(x, y + 4), new Vector2(x + 3, y + RowHeight - 6), Col(color));
                 if (selected) dl.AddRect(new Vector2(x - 1, y + 3), new Vector2(x + w + 1, y + RowHeight - 5), 0xFFFFFFFF, 3);
+                else if (Player.TooLong(t, cue)) dl.AddRect(new Vector2(x - 1, y + 3), new Vector2(x + w + 1, y + RowHeight - 5), Col(Red), 3, ImDrawFlags.None, 2);
 
                 var nextX = k + 1 < sorted.Count ? origin.X + ((sorted[k + 1].Time - (t.Kind == TrackKind.Echo ? sorted[k + 1].Lead : 0)) * pps) : endX + 60;
                 var inside = cue.Length > 0 && w > 30;
@@ -366,7 +415,7 @@ public sealed class MainWindow : Window
                 if (nextX - textX > 12)
                 {
                     dl.PushClipRect(new Vector2(textX, y), new Vector2(Math.Max(nextX - 4, inside ? x + w : 0), y + RowHeight), true);
-                    dl.AddText(new Vector2(textX, y + 7), inside ? 0xFFFFFFFF : Col(color), cue.Text.Length > 0 ? cue.Text : "(vide)");
+                    dl.AddText(new Vector2(textX, y + 7), inside ? 0xFFFFFFFF : Col(color), CueLabel(t, cue));
                     dl.PopClipRect();
                 }
 
@@ -376,7 +425,7 @@ public sealed class MainWindow : Window
 
         // Tête de lecture.
         var pos = this.Player.Position;
-        if (pos >= 0 && (this.Player.Playing || pos > 0))
+        if (this.Player.Playing || pos > 0)
         {
             var px = origin.X + ((float)pos * pps);
             dl.AddLine(new Vector2(px, origin.Y), new Vector2(px, bottom), 0xFFFFFFFF, 2);
@@ -422,6 +471,7 @@ public sealed class MainWindow : Window
 
         if (!ImGui.IsMouseDown(ImGuiMouseButton.Left))
         {
+            if (this.seeking) this.Player.CommitSeek();
             this.dragCue = null;
             this.seeking = false;
         }
@@ -434,11 +484,21 @@ public sealed class MainWindow : Window
         {
             var kind = c.Tracks[hoverRow].Kind;
             var lead = kind == TrackKind.Echo && hoverCue.Lead > 0 ? $"\nPréavis {hoverCue.Lead:0.#} s avant" : "";
-            ImGui.SetTooltip($"{FormatTime(hoverCue.Time)}  {hoverCue.Text}{lead}");
+            var tooLong = Player.TooLong(c.Tracks[hoverRow], hoverCue) ? "\nTrop long pour le jeu : ne sera pas envoyé." : "";
+            ImGui.SetTooltip($"{FormatTime(hoverCue.Time)}  {CueLabel(c.Tracks[hoverRow], hoverCue)}{lead}{tooLong}");
         }
 
         ImGui.EndChild();
         ImGui.TextColored(Soft, "Double-clic sur une ligne : nouveau repère · glisser : déplacer (Maj : pas de 0,1 s) · clic sur la règle : placer la tête de lecture");
+    }
+
+    /// <summary>Texte affiché sur la frise pour un repère.</summary>
+    private static string CueLabel(Track t, Cue cue)
+    {
+        if (cue.Text.Length == 0) return "(vide)";
+        if (t.Kind != TrackKind.Macro || !Macros.TryNumber(cue.Text, out var number)) return cue.Text;
+        var name = Player.MacroName(Macros.SetOf(t), number);
+        return name.Length > 0 ? $"n° {number} · {name}" : $"n° {number}";
     }
 
     // ---------------------------------------------------------------- lignes
@@ -446,7 +506,7 @@ public sealed class MainWindow : Window
     private void DrawTrackTools(Choreography c)
     {
         ImGui.TextUnformatted("Ajouter une ligne :");
-        for (var k = 0; k < 3; k++)
+        for (var k = 0; k < KindNames.Length; k++)
         {
             ImGui.SameLine();
             ImGui.PushStyleColor(ImGuiCol.Text, KindColors[k]);
@@ -472,7 +532,7 @@ public sealed class MainWindow : Window
         ImGui.SetNextItemWidth(120);
         if (ImGui.BeginCombo("##tkind", KindNames[(int)t.Kind]))
         {
-            for (var k = 0; k < 3; k++)
+            for (var k = 0; k < KindNames.Length; k++)
                 if (ImGui.Selectable(KindNames[k], k == (int)t.Kind)) t.Kind = (TrackKind)k;
             ImGui.EndCombo();
         }
@@ -487,6 +547,20 @@ public sealed class MainWindow : Window
                     if (ImGui.Selectable(Channels.All[k].Label, k == t.Channel)) t.Channel = k;
                 ImGui.EndCombo();
             }
+        }
+        else if (t.Kind == TrackKind.Macro)
+        {
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(170);
+            var set = Macros.SetOf(t);
+            if (ImGui.BeginCombo("##tset", Macros.Sets[set]))
+            {
+                for (var k = 0; k < Macros.Sets.Length; k++)
+                    if (ImGui.Selectable(Macros.Sets[k], k == set)) t.Channel = k;
+                ImGui.EndCombo();
+            }
+
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Les deux onglets de la fenêtre « Macros » du jeu.");
         }
         else if (t.Kind == TrackKind.Emote)
         {
@@ -556,7 +630,11 @@ public sealed class MainWindow : Window
             case TrackKind.Text:
                 ImGui.SetNextItemWidth(-1);
                 var hint = Channels.All[t.Channel].Prefix.Length == 0 ? "Commande complète, par exemple : /gpose" : $"Texte envoyé en {Channels.All[t.Channel].Label}";
-                ImGui.InputTextWithHint("##ctext", hint, ref cue.Text, 400);
+                ImGui.InputTextWithHint("##ctext", hint, ref cue.Text, ChatLimits.MaxBytes);
+                break;
+
+            case TrackKind.Macro:
+                this.DrawMacroPicker(t, cue);
                 break;
 
             case TrackKind.Emote:
@@ -594,7 +672,56 @@ public sealed class MainWindow : Window
 
         ImGui.SameLine();
         if (line.Length == 0) ImGui.TextColored(Red, t.Kind == TrackKind.Text && cue.Text.Trim().Length > 0 ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.");
-        else ImGui.TextColored(Soft, t.Kind == TrackKind.Echo ? "Visible par toi seul." : $"Enverra : {line}");
+        else if (t.Kind == TrackKind.Echo) ImGui.TextColored(Soft, "Visible par toi seul.");
+        else if (t.Kind == TrackKind.Macro) ImGui.TextColored(Soft, $"Lancera : {line}");
+        else ImGui.TextColored(Soft, $"Enverra : {line}");
+
+        // Limite du jeu : un message, commande du canal comprise, tient en 500 octets.
+        if (t.Kind == TrackKind.Text && line.Length > 0)
+        {
+            var bytes = ChatLimits.Bytes(line);
+            var over = bytes > ChatLimits.MaxBytes;
+            ImGui.TextColored(over ? Red : bytes > ChatLimits.MaxBytes * 0.9f ? Gold : Soft,
+                over ? $"{bytes} / {ChatLimits.MaxBytes} : trop long de {bytes - ChatLimits.MaxBytes}. Le jeu refuserait ce message, il ne sera pas envoyé."
+                     : $"{bytes} / {ChatLimits.MaxBytes} caractères (limite du jeu)");
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Le jeu accepte 500 octets par message, commande du canal comprise (« /s » et l'espace).\nUne lettre accentuée compte pour 2, la plupart des symboles spéciaux pour 3.");
+        }
+    }
+
+    private void DrawMacroPicker(Track t, Cue cue)
+    {
+        var set = Macros.SetOf(t);
+        var valid = Macros.TryNumber(cue.Text, out var number);
+        var name = valid ? Player.MacroName(set, number) : "";
+        var preview = !valid ? "Choisir une macro…" : name.Length > 0 ? $"n° {number} · {name}" : $"n° {number}";
+        ImGui.SetNextItemWidth(260);
+        if (ImGui.BeginCombo("##macro", preview, ImGuiComboFlags.HeightLarge))
+        {
+            var any = false;
+            for (var k = 0; k < Macros.Count; k++)
+            {
+                var n = Player.MacroName(set, k);
+                if (n.Length == 0) continue;
+                any = true;
+                if (ImGui.Selectable($"n° {k} · {n}", valid && k == number)) cue.Text = k.ToString();
+            }
+
+            if (!any) ImGui.TextColored(Soft, "Aucune macro dans cet onglet.");
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110);
+        var value = valid ? number : 0;
+        if (ImGui.InputInt("Numéro (0 à 99)", ref value)) cue.Text = Math.Clamp(value, 0, Macros.Count - 1).ToString();
+        if (valid && name.Length == 0)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Red, "Cette macro est vide.");
+        }
+
+        ImGui.TextColored(Soft, "Le jeu ne joue qu'une macro à la fois : en lancer une interrompt celle qui tourne encore.");
     }
 
     private void DrawEmotePicker(Cue cue)

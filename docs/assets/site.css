@@ -2,7 +2,7 @@
 :root{
   color-scheme:dark;
   --bg:#14161b; --win:#1d2027; --raise:#262a34; --border:#3a4050; --text:#e6e8ec; --soft:#9aa3ae;
-  --k0:#5c9ee6; --k1:#d973bf; --k2:#e6b859; --red:#f27373; --green:#72d98c;
+  --k0:#5c9ee6; --k1:#d973bf; --k2:#e6b859; --k3:#5cc9b8; --red:#f27373; --green:#72d98c;
   --mono:ui-monospace,"Cascadia Mono","JetBrains Mono",Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
@@ -20,7 +20,7 @@ p{margin:0;max-width:66ch}
 a{color:var(--k0)}
 code,kbd{font-family:var(--mono);font-size:.86em;background:var(--raise);border:1px solid var(--border);padding:.08em .4em;border-radius:4px;white-space:nowrap}
 .soft{color:var(--soft)}
-.k0{color:var(--k0)} .k1{color:var(--k1)} .k2{color:var(--k2)}
+.k0{color:var(--k0)} .k1{color:var(--k1)} .k2{color:var(--k2)} .k3{color:var(--k3)}
 .eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--k2)}
 
 nav.site{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;margin-bottom:36px;font-size:.92rem}
@@ -60,7 +60,7 @@ footer p{max-width:none}
 .frise.bare .r{grid-template-columns:minmax(0,1fr)}
 .frise .t{position:relative;height:30px;background:rgba(255,255,255,.04);border-radius:3px}
 .frise .b{position:absolute;top:5px;height:20px;line-height:20px;border-radius:3px;padding:0 6px;color:#14161b;font-weight:600;white-space:nowrap;overflow:hidden}
-.frise .b.k0{background:var(--k0)} .frise .b.k1{background:var(--k1)} .frise .b.k2{background:var(--k2)}
+.frise .b.k0{background:var(--k0)} .frise .b.k1{background:var(--k1)} .frise .b.k2{background:var(--k2)} .frise .b.k3{background:var(--k3)}
 .frise .b.pale{opacity:.55}
 .frise .b.pt{padding:0;width:8px}
 .frise .lbl{position:absolute;top:5px;line-height:20px;white-space:nowrap}
@@ -78,6 +78,11 @@ footer p{max-width:none}
 .chatlog{background:#0a0c10;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:.84rem;line-height:1.5;color:#cfcfcf;overflow-wrap:anywhere}
 .chatlog .say{color:#f7f7f7}.chatlog .party{color:#66e5ff}.chatlog .emote{color:#bafff0}
 
+/* Notes de version */
+.notes{display:flex;flex-direction:column;gap:18px}
+.notes h3 span{font-weight:400;color:var(--soft);font-size:.9rem;margin-left:8px}
+.notes ul{margin:8px 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+
 /* Tutoriel */
 .toc{display:flex;flex-wrap:wrap;gap:8px}
 .toc a{font-size:.88rem;text-decoration:none;color:var(--soft);border:1px solid var(--border);border-radius:99px;padding:4px 12px}
@@ -92,10 +97,13 @@ figcaption{font-size:.85rem;color:var(--soft)}
 table{border-collapse:collapse;font-size:.92rem;width:100%}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
 th{color:var(--soft);font-weight:600}
+td{overflow-wrap:anywhere}
 
 @media (max-width:760px){
   .hero{grid-template-columns:minmax(0,1fr)}
   .step{grid-template-columns:minmax(0,1fr)}
+  th,td{padding:8px 6px}
+  table{font-size:.86rem}
   .frise .r{grid-template-columns:minmax(0,1fr)}
   .frise .r>span{display:none}
   main{gap:44px}

@@ -1,5 +1,9 @@
 # Notes de version
 
+## 0.4.1.0 — 5 décembre 2026
+
+- Le numéro de version s'affiche dans le titre de la fenêtre principale.
+
 ## 0.4.0.0 — 5 décembre 2026
 
 ### Nouveautés

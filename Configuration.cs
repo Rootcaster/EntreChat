@@ -22,6 +22,18 @@ public class Configuration : IPluginConfiguration
     public float Zoom = 12;
     /// <summary>Secondes minimum entre deux envois : le jeu refuse les messages trop rapprochés.</summary>
     public float SendDelay = 0.3f;
+    /// <summary>Mot qui, lu dans le chat, met la lecture en pause. Le mot de départ la relance.</summary>
+    public string PauseWord = "~pause";
+    /// <summary>Mot qui, lu dans le chat, arrête la lecture.</summary>
+    public string StopWord = "~stop";
+    /// <summary>Vrai : les rappels privés s'affichent aussi en grand au milieu de l'écran.</summary>
+    public bool BigEcho = true;
+    /// <summary>Son joué avec un rappel : 0 = aucun, 1 à 16 = les sons &lt;se.1&gt; à &lt;se.16&gt; du jeu.</summary>
+    public int EchoSound;
+    /// <summary>Vrai : avec un tempo réglé, les repères s'aimantent sur les temps.</summary>
+    public bool SnapBeat = true;
+    /// <summary>Vrai : la petite fenêtre de scène est ouverte.</summary>
+    public bool StageOpen;
 
     // Lecture en cours, notée ici pour pouvoir la reprendre après un plantage du jeu ou du plugin.
     /// <summary>Vrai tant qu'une lecture est lancée et pas terminée.</summary>

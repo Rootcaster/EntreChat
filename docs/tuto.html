@@ -22,10 +22,10 @@
 <section>
   <span class="eyebrow">Tutoriel</span>
   <h1 style="font-size:clamp(2rem,7vw,3.2rem)">Ta première chorégraphie</h1>
-  <p class="lead">Neuf étapes, de la page blanche au numéro joué à plusieurs. Tout se fait de la même façon dans le plugin et dans l'<a href="atelier.html">atelier web</a> : ouvre l'atelier dans un autre onglet pour suivre en même temps.</p>
+  <p class="lead">Douze étapes, de la page blanche au numéro joué à plusieurs. Tout se fait de la même façon dans le plugin et dans l'<a href="atelier.html">atelier web</a> : ouvre l'atelier dans un autre onglet pour suivre en même temps.</p>
   <div class="toc">
     <a href="#e1">1 · Ouvrir</a><a href="#e2">2 · Créer</a><a href="#e3">3 · Les lignes</a><a href="#e4">4 · Les repères</a>
-    <a href="#e5">5 · Les échos</a><a href="#e6">6 · Répéter</a><a href="#e7">7 · Jouer en vrai</a><a href="#e8">8 · À plusieurs</a><a href="#e9">9 · Reprendre</a><a href="#web">Web ou jeu ?</a>
+    <a href="#e5">5 · Les échos</a><a href="#e6">6 · Répéter</a><a href="#e7">7 · Jouer en vrai</a><a href="#e8">8 · À plusieurs</a><a href="#e9">9 · Reprendre</a><a href="#e10">10 · Les rôles</a><a href="#e11">11 · Régler finement</a><a href="#e12">12 · Sur scène</a><a href="#web">Web ou jeu ?</a>
   </div>
 </section>
 
@@ -89,6 +89,20 @@
       </div>
       <figcaption>Sans durée affichée, un repère est un petit bloc suivi de son texte. Avec une durée, le bloc s'étire et porte son texte.</figcaption>
     </figure>
+    <h3>Écrire à son aise</h3>
+    <p>Les textes s'écrivent dans un rectangle de plusieurs lignes. <kbd>Entrée</kbd> passe à la ligne pour relire plus facilement ; à l'envoi, le jeu reçoit un seul message.</p>
+    <h3>La durée d'une emote</h3>
+    <ul>
+      <li>Dès que la commande est reconnue, le bloc prend la <b>durée réelle de l'animation</b>. Pour une emote en boucle (une danse, par exemple), c'est la durée d'un cycle. <span class="ui">Appliquer</span> remet cette durée si tu l'as changée.</li>
+    </ul>
+    <h3>La cible</h3>
+    <p>Les repères d'emote et de texte ont un menu <b>Cible</b>, avec trois choix :</p>
+    <ul>
+      <li><b>Ne pas changer</b> (par défaut) : le plugin ne touche pas à ta cible. Le repère se joue avec celle que tu as à ce moment-là, s'il y en a une.</li>
+      <li><b>Aucune cible</b> : ta cible est retirée juste avant. L'emote ne s'adresse à personne.</li>
+      <li><b>Un personnage</b> : écris son nom complet, tel qu'il s'affiche en jeu : <code>Prénom Nom@Serveur</code>. Le serveur est celui d'origine du personnage ; tu peux l'omettre, sauf si deux personnages portent le même nom. Si des rôles ont un nom de personnage, le menu les propose.</li>
+    </ul>
+    <p class="soft">Le personnage doit être affiché près de toi au moment du repère, sinon la cible ne change pas et un message te prévient. Pour un texte, la cible sert surtout à écrire <code>&lt;t&gt;</code> dans la phrase : le jeu le remplace par son nom.</p>
     <h3>La limite du chat</h3>
     <p>Le jeu n'accepte pas de texte infini : un message tient en <b>500 caractères</b>, commande du canal comprise (« /s » et l'espace comptent). Sous chaque repère de texte, un compteur du type <span class="ui">412 / 500</span> te dit où tu en es.</p>
     <ul>
@@ -170,8 +184,10 @@
     <h2>Danser à plusieurs</h2>
     <h3>Donner la chorégraphie</h3>
     <ul>
-      <li><span class="ui">Copier le code</span> met dans le presse-papiers un code qui commence par <code>CHOR1:</code>. Colle-le sur Discord ou en message privé.</li>
-      <li>Tes partenaires cliquent sur <span class="ui">Importer un code</span> et le collent. La chorégraphie s'ajoute à leur liste.</li>
+      <li>Tout se trouve sous <span class="ui">Partager…</span>. <b>Copier le code</b> met dans le presse-papiers un code qui commence par <code>CHOR1:</code> : colle-le sur Discord ou en message privé.</li>
+      <li>Tes partenaires copient ce code, puis choisissent <b>Importer</b> dans le même menu. La chorégraphie s'ajoute à leur liste.</li>
+      <li><b>Exporter dans un fichier</b> enregistre un fichier <code>.chor</code>, pratique pour une sauvegarde ou un envoi en pièce jointe. Tu peux aussi exporter toutes tes chorégraphies d'un coup.</li>
+      <li><b>Copier le lien de l'atelier</b> donne une adresse : celui qui l'ouvre arrive dans l'atelier web avec la chorégraphie déjà chargée, sans rien installer.</li>
       <li>Chacun peut ensuite adapter sa copie : ses propres emotes, ses propres rappels de placement.</li>
     </ul>
     <h3>Partir ensemble</h3>
@@ -190,7 +206,9 @@
       </div>
       <figcaption>Le mot passe dans le chat, le décompte s'enclenche chez chaque danseur.</figcaption>
     </figure>
-    <p class="soft">Choisis un mot qui ne risque pas d'être écrit par hasard : la lecture démarre dès qu'un message le contient.</p>
+    <h3>Faire une pause ou tout arrêter ensemble</h3>
+    <p>Deux autres mots sont lus dans le chat : <code>~pause</code> met tout le monde en pause (le mot de départ relance), <code>~stop</code> arrête tout. Ils se changent dans <span class="ui">Réglages…</span>.</p>
+    <p class="soft">Choisis des mots qui ne risquent pas d'être écrits par hasard : ils agissent dès qu'un message les contient.</p>
   </div>
 </section>
 
@@ -222,6 +240,59 @@
   </div>
 </section>
 
+<section class="step" id="e10" style="--c:var(--k1)">
+  <span class="n">10</span>
+  <div>
+    <h2>Un metteur en scène, des rôles</h2>
+    <p>Plutôt que de laisser chacun adapter sa copie, une seule personne peut préparer le numéro de tout le monde.</p>
+    <ul>
+      <li>Clique sur <span class="ui">Rôles…</span> puis sur <span class="ui">+ Ajouter un rôle</span>. Donne à chaque rôle le nom que tu veux : « Meneuse », « Rang de gauche », le prénom d'un danseur… Le nom du personnage est facultatif : il sert à proposer des cibles pour les emotes.</li>
+      <li>Sélectionne une ligne et choisis, dans son menu, <b>qui la joue</b> : un rôle précis, ou « Tout le monde ».</li>
+      <li>Partage ton code comme d'habitude. Il n'y en a qu'un pour tout le groupe.</li>
+      <li>Chaque danseur l'importe et choisit son rôle dans <span class="ui">Je joue</span>. Tant que ce n'est pas fait, le lancement est bloqué.</li>
+    </ul>
+    <p>Chacun ne joue alors que ses lignes et celles de tout le monde. Les lignes des autres restent visibles, grisées, pour suivre l'ensemble.</p>
+    <p class="soft">« Tous les rôles » joue les lignes de tout le monde : garde ce choix pour vérifier la mise en scène en répétition.</p>
+  </div>
+</section>
+
+<section class="step" id="e11">
+  <span class="n">11</span>
+  <div>
+    <h2>Régler finement</h2>
+    <h3>Les sections</h3>
+    <p>Place la tête de lecture, puis choisis un nom dans <span class="ui">+ Section…</span> : Entrée, Introduction, Couplet, Refrain, Pont, Solo, Final, Salut, ou un <b>nom personnalisé</b>. Le marqueur apparaît sur la règle ; un clic dessus y ramène la tête de lecture. <span class="ui">Modifier…</span> permet de les renommer, de les déplacer ou de les retirer.</p>
+    <h3>Le métronome</h3>
+    <ul>
+      <li>Écris le tempo de ta musique dans <b>BPM</b>, ou clique en rythme sur <span class="ui">Battre le tempo</span> : au bout de trois clics, il se règle tout seul.</li>
+      <li><b>1er temps</b> décale la grille pour qu'elle tombe sur le premier temps de la musique.</li>
+      <li>Avec <b>Aimanter</b>, les repères glissés ou créés se posent sur les temps et les demi-temps. Maintiens <kbd>Maj</kbd> pour un placement libre.</li>
+    </ul>
+    <h3>Plusieurs repères à la fois</h3>
+    <ul>
+      <li><kbd>Ctrl</kbd>+clic ajoute un repère à la sélection ; glisser dans le vide trace un rectangle. <kbd>Ctrl</kbd>+<kbd>A</kbd> prend tout.</li>
+      <li>Glisse un repère sélectionné : tout le groupe suit. Les flèches décalent de 0,5 s, de 0,1 s avec <kbd>Maj</kbd>.</li>
+      <li><kbd>Ctrl</kbd>+<kbd>C</kbd> copie, <kbd>Ctrl</kbd>+<kbd>V</kbd> colle à la tête de lecture, <kbd>Suppr</kbd> supprime.</li>
+      <li><span class="ui">Sélectionner la suite</span> prend un repère et tout ce qui vient après : idéal pour faire de la place au milieu du numéro.</li>
+    </ul>
+    <h3>Se tromper sans crainte</h3>
+    <p><kbd>Ctrl</kbd>+<kbd>Z</kbd> annule la dernière modification, <kbd>Ctrl</kbd>+<kbd>Y</kbd> la rétablit. Les boutons <span class="ui">Annuler</span> et <span class="ui">Rétablir</span> font la même chose.</p>
+  </div>
+</section>
+
+<section class="step" id="e12" style="--c:var(--k2)">
+  <span class="n">12</span>
+  <div>
+    <h2>Sur scène</h2>
+    <h3>La fenêtre de scène</h3>
+    <p>Pendant le spectacle, la grande frise prend de la place. <span class="ui">Fenêtre de scène</span> (ou <code>/entrechat scene</code>) ouvre une petite fenêtre avec le temps en grand, la section en cours, ton rôle et tes six prochains repères. Dans l'atelier web, elle est toujours affichée sous le chat.</p>
+    <h3>Le prompteur</h3>
+    <p>Tu préfères écrire certaines répliques toi-même ? Coche <b>Prompteur</b> sur une ligne Texte : rien n'est envoyé, mais chaque texte apparaît au bon moment dans la fenêtre de scène, marqué « À TAPER », avec un bouton <span class="ui">Copier</span>.</p>
+    <h3>Des rappels qu'on ne rate pas</h3>
+    <p>Dans <span class="ui">Réglages…</span>, les échos privés peuvent s'afficher <b>en grand</b> au milieu de l'écran pendant quelques secondes, et jouer un <b>son</b>. Ils restent visibles par toi seul.</p>
+  </div>
+</section>
+
 <section id="web">
   <span class="eyebrow">Bon à savoir</span>
   <h2>Atelier web ou plugin ?</h2>
@@ -229,8 +300,11 @@
   <table>
     <tr><th></th><th>Atelier web</th><th>Plugin en jeu</th></tr>
     <tr><td><b>Envoi</b></td><td>Rien n'est envoyé : le chat à droite est une simulation.</td><td>Envoie réellement, hors du mode répétition.</td></tr>
-    <tr><td><b>Emotes</b></td><td>Un échantillon d'emotes est proposé, mais tu peux taper n'importe quelle commande.</td><td>La liste complète du jeu, avec une recherche.</td></tr>
+    <tr><td><b>Emotes</b></td><td>La liste des emotes du jeu avec leur durée, telle qu'elle était à la sortie de cette version.</td><td>La liste du jeu installé, toujours à jour, avec une recherche.</td></tr>
     <tr><td><b>Macros</b></td><td>Simulées : l'atelier ne connaît pas tes macros, il affiche seulement leur numéro.</td><td>Lancées pour de vrai, et listées avec leur nom.</td></tr>
+    <tr><td><b>Cibles</b></td><td>Simulées : le chat indique qui serait ciblé.</td><td>Le personnage est réellement ciblé (ou la cible retirée) juste avant le repère.</td></tr>
+    <tr><td><b>Fenêtre de scène</b></td><td>Toujours affichée sous le chat.</td><td>Une fenêtre à part, à ouvrir quand tu veux.</td></tr>
+    <tr><td><b>Son des rappels</b></td><td>Un bip du navigateur.</td><td>Un des sons de chat du jeu, au choix.</td></tr>
     <tr><td><b>Sauvegarde</b></td><td>Dans ce navigateur, sur cet appareil. Garde le code de tes chorégraphies importantes.</td><td>Dans le dossier de configuration de Dalamud.</td></tr>
     <tr><td><b>Suppression</b></td><td>Une confirmation est demandée.</td><td>Il faut maintenir <kbd>Ctrl</kbd> en cliquant sur Supprimer.</td></tr>
   </table>

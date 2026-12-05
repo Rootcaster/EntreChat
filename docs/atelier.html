@@ -7,13 +7,6 @@
 <meta name="description" content="L'atelier web d'EntreChat : prépare ta chorégraphie FINAL FANTASY XIV dans le navigateur, sans lancer le jeu.">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <style>
-  nav.site { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; max-width: 1500px; margin: 0 auto 14px; font-size: 15px; }
-  nav.site a { color: var(--soft); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
-  nav.site a:hover, nav.site a:focus-visible { color: var(--text); outline: none; border-bottom-color: var(--border); }
-  nav.site a[aria-current] { color: var(--text); border-bottom-color: var(--k1); }
-  nav.site .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--text); font-weight: 700; font-size: 18px; border: 0; }
-  nav.site .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  .note a { color: var(--k0); }
   :root {
     --bg: #14161b; --win: #1d2027; --title: #2a2f3a; --frame: #2b303b; --frame-h: #363c49;
     --border: #3a4050; --text: #e6e8ec; --soft: #9aa3ae; --green: #72d98c; --red: #f27373; --gold: #e6b859;
@@ -21,40 +14,58 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; padding: 16px; }
-  .note { color: var(--soft); max-width: 1100px; margin: 0 auto 12px; }
-  .note b { color: var(--text); }
+  nav.site { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; max-width: 1500px; margin: 0 auto 14px; font-size: 15px; }
+  nav.site a { color: var(--soft); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+  nav.site a:hover, nav.site a:focus-visible { color: var(--text); outline: none; border-bottom-color: var(--border); }
+  nav.site a[aria-current] { color: var(--text); border-bottom-color: var(--k1); }
+  nav.site .brand { display: flex; align-items: center; gap: 8px; margin-right: auto; color: var(--text); font-weight: 700; font-size: 18px; border: 0; }
+  nav.site .brand img { width: 28px; height: 28px; border-radius: 7px; }
+  .note { color: var(--soft); max-width: 1500px; margin: 0 auto 12px; }
+  .note b { color: var(--text); } .note a { color: var(--k0); }
   .layout { display: flex; gap: 16px; align-items: flex-start; max-width: 1500px; margin: 0 auto; flex-wrap: wrap; }
-  .window { flex: 1 1 720px; min-width: 0; background: var(--win); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .window { flex: 1 1 760px; min-width: 0; background: var(--win); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .side { flex: 1 1 340px; max-width: 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
   .titlebar { background: var(--title); padding: 6px 10px; font-weight: 600; }
   .body { padding: 10px; }
   .line { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
   hr { border: 0; border-top: 1px solid var(--border); margin: 8px 0; }
-  button, select, input[type=text], input[type=number] {
+  button, select, input[type=text], input[type=number], textarea {
     background: var(--frame); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 8px; font: inherit;
   }
   button { cursor: pointer; }
   button:hover:not(:disabled) { background: var(--frame-h); }
   button:disabled { opacity: .45; cursor: default; }
   button.main { min-width: 120px; }
+  button.small { padding: 1px 8px; font-size: 13px; }
   input[type=number] { width: 80px; }
   input.wide { flex: 1 1 300px; min-width: 0; }
+  textarea.box1 { flex: 1 1 100%; width: 100%; height: 96px; resize: vertical; }
   label { color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
   .soft { color: var(--soft); } .green { color: var(--green); } .red { color: var(--red); } .gold { color: var(--gold); }
   .k0 { color: var(--k0); } .k1 { color: var(--k1); } .k2 { color: var(--k2); } .k3 { color: var(--k3); }
   .clock { font-variant-numeric: tabular-nums; min-width: 130px; }
   .push { margin-left: auto; }
+  .panel { border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; background: rgba(255,255,255,.03); }
+  .panel .line:last-child { margin-bottom: 0; }
+  .resume { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 
   .tl { display: flex; gap: 8px; }
-  .heads { flex: 0 0 150px; padding-top: 24px; }
+  .heads { flex: 0 0 170px; padding-top: 40px; }
   .head { height: 30px; margin-bottom: 4px; padding: 5px 6px; border-radius: 3px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .head.sel { background: rgba(255,255,255,.12); }
+  .head.other, .row.other .cue, .row.other .lead { opacity: .38; }
   .scroll { flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 4px; }
   .canvas { position: relative; user-select: none; }
-  .ruler { position: relative; height: 24px; cursor: pointer; }
+  .ruler { position: relative; height: 40px; cursor: pointer; }
   .tick { position: absolute; bottom: 0; width: 1px; background: var(--soft); opacity: .4; height: 8px; }
   .tick.major { height: 20px; opacity: .9; }
   .tick span { position: absolute; left: 5px; top: -2px; color: var(--soft); font-size: 12px; }
-  .grid { position: absolute; top: 24px; bottom: 0; width: 1px; background: var(--soft); opacity: .12; pointer-events: none; }
+  .grid { position: absolute; top: 40px; bottom: 0; width: 1px; background: var(--soft); opacity: .12; pointer-events: none; }
+  .beat { position: absolute; top: 40px; bottom: 0; width: 1px; background: var(--gold); opacity: .13; pointer-events: none; }
+  .beat.bar { opacity: .32; }
+  .marker { position: absolute; top: 0; bottom: 0; border-left: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); pointer-events: none; }
+  .marker span { position: absolute; top: 0; left: 0; padding: 0 5px 0 9px; color: var(--gold); font-size: 12px; white-space: nowrap; cursor: pointer; pointer-events: auto;
+    background: linear-gradient(135deg, var(--gold) 0 5px, transparent 5px) no-repeat; }
   .row { position: relative; height: 32px; margin-bottom: 2px; background: rgba(255,255,255,.035); overflow: hidden; }
   .row:nth-child(odd) { background: rgba(255,255,255,.015); }
   .row.sel { background: rgba(255,255,255,.09); }
@@ -64,23 +75,29 @@
   .cue.long .blk span { color: #fff; padding-left: 5px; }
   .cue.over .blk { outline: 2px solid var(--red); outline-offset: -1px; }
   .cue.sel .blk { outline: 1px solid #fff; outline-offset: -1px; }
-  .resume { border: 1px solid var(--gold); border-radius: 4px; padding: 8px 10px; margin-bottom: 10px; background: color-mix(in srgb, var(--gold) 10%, transparent); }
-  .resume .line { margin-bottom: 0; }
   .lead { position: absolute; top: 12px; height: 8px; background: color-mix(in srgb, var(--k2) 30%, transparent); border-left: 1px solid var(--k2); pointer-events: none; }
   .end { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--red); opacity: .8; pointer-events: none; }
   .head-play { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; pointer-events: none; display: none; }
-  .head-play::before { content: ""; position: absolute; left: -5px; top: 0; border: 6px solid transparent; border-top: 9px solid #fff; border-bottom: 0; }
+  .head-play::before { content: ""; position: absolute; left: -5px; top: 14px; border: 6px solid transparent; border-top: 9px solid #fff; border-bottom: 0; }
+  .boxsel { position: absolute; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.15); pointer-events: none; }
 
-  .chat { flex: 1 1 340px; max-width: 520px; background: rgba(8,10,14,.9); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .chat { background: rgba(8,10,14,.9); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; position: relative; }
   .chat .titlebar { display: flex; justify-content: space-between; align-items: center; }
-  .log { height: 460px; overflow-y: auto; padding: 8px 10px; font-size: 14px; }
-  .log div { margin-bottom: 2px; text-shadow: 0 1px 2px #000; }
+  .log { height: 320px; overflow-y: auto; padding: 8px 10px; font-size: 14px; }
+  .log div { margin-bottom: 2px; text-shadow: 0 1px 2px #000; overflow-wrap: anywhere; }
   .c-echo { color: #cfcfcf; } .c-say { color: #f7f7f7; } .c-yell { color: #ffff66; } .c-shout { color: #ffa666; }
   .c-party { color: #66e5ff; } .c-alliance { color: #ff7f00; } .c-fc { color: #abdbe5; } .c-emote { color: #bafff0; } .c-cmd { color: #b38cff; }
   .log time { color: var(--soft); font-size: 12px; margin-right: 6px; font-variant-numeric: tabular-nums; }
-  textarea { width: 100%; height: 70px; background: var(--frame); color: var(--text); border: 1px solid var(--border); border-radius: 3px; font: 12px monospace; }
+  .big { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); max-width: 92%; padding: 6px 14px; border-radius: 4px; background: rgba(0,0,0,.6);
+    color: #fad173; font-size: 24px; font-weight: 600; text-align: center; pointer-events: none; display: none; }
+  .stage .bigtime { font-size: 26px; font-variant-numeric: tabular-nums; }
+  .stage .bar { height: 6px; background: var(--frame); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+  .stage .bar i { display: block; height: 100%; background: var(--k0); width: 0; }
+  .stage .next { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 2px 8px; margin-top: 8px; }
+  .stage .next span { overflow-wrap: anywhere; }
   dialog { background: var(--win); color: var(--text); border: 1px solid var(--border); border-radius: 6px; width: min(560px, 92vw); }
   dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog textarea { width: 100%; height: 90px; font: 12px monospace; }
 </style>
 </head>
 <body>
@@ -92,15 +109,22 @@
   <a href="index.html#installer">Installer</a>
   <a href="https://github.com/Rootcaster/EntreChat" rel="noopener">GitHub</a>
 </nav>
-<p class="note" style="max-width:1500px"><b>Atelier web d'EntreChat.</b> Cette page reproduit la fenêtre du plugin et simule le chat du jeu à droite : rien n'est envoyé nulle part. Les chorégraphies préparées ici se copient en code <code>CHOR1:</code> et s'importent telles quelles dans le plugin (et inversement). Première visite ? Suis le <a href="tuto.html">tutoriel</a>.</p>
+<p class="note"><b>Atelier web d'EntreChat.</b> Cette page reproduit la fenêtre du plugin et simule le chat du jeu à droite : rien n'est envoyé nulle part. Les chorégraphies préparées ici se copient en code <code>CHOR1:</code> et s'importent telles quelles dans le plugin (et inversement). Première visite ? Suis le <a href="tuto.html">tutoriel</a>.</p>
 <div class="layout">
   <div class="window">
     <div class="titlebar">EntreChat</div>
     <div class="body" id="app"></div>
   </div>
-  <div class="chat">
-    <div class="titlebar"><span>Chat du jeu (simulation)</span><button id="clearlog">Vider</button></div>
-    <div class="log" id="log"></div>
+  <div class="side">
+    <div class="chat">
+      <div class="titlebar"><span>Chat du jeu (simulation)</span><button id="clearlog">Vider</button></div>
+      <div class="big" id="big"></div>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="chat stage">
+      <div class="titlebar"><span>EntreChat · scène</span><span class="soft" style="font-weight:400">ta petite fenêtre pendant le spectacle</span></div>
+      <div class="body" id="stage"></div>
+    </div>
   </div>
 </div>
 <dialog id="dlg">
@@ -108,79 +132,170 @@
   <textarea id="dlgarea" spellcheck="false"></textarea>
   <div class="line" style="margin-top:8px"><span class="red" id="dlgerr"></span><span class="push"></span><button id="dlgok">OK</button><button id="dlgcancel">Fermer</button></div>
 </dialog>
+<input type="file" id="file" accept=".chor,.txt" hidden>
 <datalist id="emotes"></datalist>
 
+<script src="assets/emotes.js"></script>
 <script>
 "use strict";
 const KIND = ["Texte", "Emote", "Écho privé", "Macro"];
 const MACRO_SETS = ["Individuelles", "Partagées"];
+const SECTIONS = ["Entrée", "Introduction", "Couplet", "Refrain", "Pont", "Solo", "Final", "Salut"];
 const MAX_BYTES = 500; // limite du jeu : un message, commande du canal comprise, tient en 500 octets
 const CHANNELS = [
   ["Dire", "/s", "say"], ["Émote libre (/em)", "/em", "emote"], ["Crier", "/y", "yell"], ["Hurler", "/sh", "shout"],
   ["Groupe", "/p", "party"], ["Alliance", "/a", "alliance"], ["Compagnie libre", "/fc", "fc"], ["Commande libre", "", "cmd"],
 ];
-// Dans le jeu, la liste complète est lue dans les données du client. Ici, un échantillon.
-const EMOTES = ["/bow", "/wave", "/cheer", "/clap", "/joy", "/laugh", "/dance", "/stepdance", "/harvestdance", "/balldance",
-  "/mandervilledance", "/thavdance", "/golddance", "/sundropdance", "/mogdance", "/bombdance", "/songbird", "/getfuzzy",
-  "/popotostep", "/sidestep", "/lalihop", "/beesknees", "/heeltoe", "/goobbuedo", "/blowkiss", "/pose", "/sit", "/groundsit",
-  "/kneel", "/salute", "/psych", "/stretch", "/lookout", "/point", "/beckon", "/rally", "/hug", "/congratulate"];
-document.getElementById("emotes").innerHTML = EMOTES.map(e => `<option value="${e}">`).join("");
+// Liste des emotes du jeu avec la durée de leur animation (assets/emotes.js). Sans ce fichier, un petit échantillon.
+const EMOTES = typeof EMOTE_DATA !== "undefined" ? EMOTE_DATA
+  : ["/bow", "/wave", "/cheer", "/clap", "/dance", "/stepdance", "/harvestdance"].map(c => ({ n: c.slice(1), c, a: "", d: 0, l: false }));
+document.getElementById("emotes").innerHTML = EMOTES.map(e => `<option value="${e.c}">${e.n}</option>`).join("");
+function findEmote(text) {
+  text = String(text).trim().replace(/ motion$/, "").toLowerCase(); if (!text) return null;
+  if (!text.startsWith("/")) text = "/" + text;
+  return EMOTES.find(e => e.c === text || (e.a && e.a.toLowerCase() === text)) || null;
+}
 
 const sample = () => ({
-  Name: "[Exemple] Entrée en scène", Duration: 60, Tracks: [
-    { Name: "Paroles", Kind: 0, Channel: 0, Silent: false, Cues: [
-      { Time: 2, Text: "Mesdames et messieurs, bonsoir !", Lead: 0, Length: 0 },
-      { Time: 52, Text: "Merci à tous !", Lead: 0, Length: 0 }] },
-    { Name: "Danse", Kind: 1, Channel: 0, Silent: false, Cues: [
-      { Time: 0, Text: "/bow", Lead: 0, Length: 3 }, { Time: 8, Text: "/dance", Lead: 0, Length: 12 },
-      { Time: 25, Text: "/stepdance", Lead: 0, Length: 15 }, { Time: 45, Text: "/harvestdance", Lead: 0, Length: 8 },
-      { Time: 55, Text: "/bow", Lead: 0, Length: 3 }] },
-    { Name: "Placements", Kind: 2, Channel: 0, Silent: false, Cues: [
-      { Time: 25, Text: "Déplace-toi vers la droite", Lead: 15, Length: 0 },
-      { Time: 45, Text: "Reviens au centre", Lead: 5, Length: 0 }] },
+  Name: "[Exemple] Entrée en scène", Duration: 60, Roles: [], Bpm: 0, BeatOffset: 0, MyRole: 0,
+  Markers: [{ Time: 0, Name: "Entrée" }, { Time: 25, Name: "Refrain" }, { Time: 45, Name: "Final" }],
+  Tracks: [
+    { Name: "Paroles", Kind: 0, Channel: 0, Silent: false, Role: 0, Manual: false, Cues: [
+      { Time: 2, Text: "Mesdames et messieurs, bonsoir !", Lead: 0, Length: 0, Target: "" },
+      { Time: 52, Text: "Merci à tous !", Lead: 0, Length: 0, Target: "" }] },
+    { Name: "Danse", Kind: 1, Channel: 0, Silent: false, Role: 0, Manual: false, Cues: [
+      { Time: 0, Text: "/bow", Lead: 0, Length: 3, Target: "" }, { Time: 8, Text: "/dance", Lead: 0, Length: 12, Target: "" },
+      { Time: 25, Text: "/stepdance", Lead: 0, Length: 15, Target: "" }, { Time: 45, Text: "/harvestdance", Lead: 0, Length: 8, Target: "" },
+      { Time: 55, Text: "/bow", Lead: 0, Length: 3, Target: "" }] },
+    { Name: "Placements", Kind: 2, Channel: 0, Silent: false, Role: 0, Manual: false, Cues: [
+      { Time: 25, Text: "Déplace-toi vers la droite", Lead: 15, Length: 0, Target: "" },
+      { Time: 45, Text: "Reviens au centre", Lead: 5, Length: 0, Target: "" }] },
   ],
 });
 
+// ---------------------------------------------------------------- modèle
 const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 function clampChoreo(c) {
   c.Name = String(c.Name ?? "");
   c.Duration = num(c.Duration, 5, 3600, 60);
+  c.Bpm = num(c.Bpm, 0, 400, 0); if (c.Bpm < 20) c.Bpm = 0;
+  c.BeatOffset = num(c.BeatOffset, 0, c.Duration, 0);
+  c.Roles = (Array.isArray(c.Roles) ? c.Roles : []).filter(Boolean).slice(0, 24);
+  for (const r of c.Roles) { r.Name = String(r.Name ?? ""); r.Character = String(r.Character ?? ""); }
+  c.MyRole = c.Roles.length ? Math.round(num(c.MyRole, -1, c.Roles.length, -1)) : 0;
+  c.Markers = (Array.isArray(c.Markers) ? c.Markers : []).filter(Boolean);
+  for (const m of c.Markers) { m.Name = String(m.Name ?? ""); m.Time = num(m.Time, 0, c.Duration, 0); }
+  c.Markers.sort((a, b) => a.Time - b.Time);
   c.Tracks = (Array.isArray(c.Tracks) ? c.Tracks : []).filter(Boolean);
   for (const t of c.Tracks) {
     t.Name = String(t.Name ?? ""); t.Kind = Math.round(num(t.Kind, 0, 3, 0));
-    t.Channel = Math.round(num(t.Channel, 0, CHANNELS.length - 1, 0)); t.Silent = !!t.Silent;
+    t.Channel = Math.round(num(t.Channel, 0, CHANNELS.length - 1, 0)); t.Silent = !!t.Silent; t.Manual = !!t.Manual;
+    t.Role = Math.round(num(t.Role, 0, c.Roles.length, 0));
     t.Cues = (Array.isArray(t.Cues) ? t.Cues : []).filter(Boolean);
     for (const q of t.Cues) {
-      q.Text = String(q.Text ?? ""); q.Time = num(q.Time, 0, c.Duration, 0);
+      q.Text = String(q.Text ?? ""); q.Target = String(q.Target ?? ""); q.Time = num(q.Time, 0, c.Duration, 0);
       q.Lead = num(q.Lead, 0, 600, 0); q.Length = num(q.Length, 0, c.Duration, 0);
     }
   }
   return c;
 }
+const beatOf = c => c.Bpm > 0 ? 60 / c.Bpm : 0;
+const needsRole = c => c.Roles.length > 0 && c.MyRole < 0;
+const isMine = (c, t) => !c.Roles.length || c.MyRole === 0 || t.Role === 0 || t.Role === c.MyRole;
+const roleName = (c, k) => k >= 1 && k <= c.Roles.length ? (c.Roles[k - 1].Name || `Rôle ${k}`) : "Tout le monde";
+function removeRole(c, i) {
+  c.Roles.splice(i, 1); const n = i + 1;
+  for (const t of c.Tracks) { if (t.Role === n) t.Role = 0; else if (t.Role > n) t.Role--; }
+  if (c.MyRole === n) c.MyRole = c.Roles.length ? -1 : 0; else if (c.MyRole > n) c.MyRole--;
+  if (!c.Roles.length) c.MyRole = 0;
+}
 
-let state = { list: [sample()], active: 0, rehearsal: true, countdown: 3, zoom: 12, trigger: "~go", run: null };
+let state = { list: [sample()], active: 0, rehearsal: true, countdown: 3, zoom: 12, trigger: "~go", pauseWord: "~pause", stopWord: "~stop",
+  bigEcho: true, echoSound: false, snapBeat: true, run: null };
+let storageOk = true;
 try {
   const saved = JSON.parse(localStorage.getItem("choregraphe") || "null");
   if (saved && Array.isArray(saved.list) && saved.list.length) { state = Object.assign(state, saved); state.list.forEach(clampChoreo); }
-} catch (e) { /* stockage indisponible : on garde l'exemple */ }
+} catch (e) { storageOk = false; /* stockage indisponible : on garde l'exemple */ }
 const save = () => { try { localStorage.setItem("choregraphe", JSON.stringify(state)); } catch (e) { /* idem */ } };
 
-let selTrack = 0, selCue = null, message = "", messageErr = false, gotoMin = 0, gotoSec = 0;
+let selTrack = 0, selCue = null, message = "", messageErr = false, gotoMin = 0, gotoSec = 0, panel = "", shiftStep = 1, clip = [], taps = [];
+const sel = new Set();
 const cur = () => { state.active = Math.min(Math.max(0, state.active), state.list.length - 1); return state.list[state.active]; };
 const esc = s => String(s).replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 const fmt = s => { const sign = s < 0 ? "-" : ""; s = Math.abs(s); const m = Math.floor(s / 60); return `${sign}${String(m).padStart(2, "0")}:${(s - m * 60).toFixed(1).padStart(4, "0")}`; };
+const clock = s => fmt(Math.max(0, s)).slice(0, 5);
+const trackOf = q => cur().Tracks.find(t => t.Cues.includes(q));
+function clearSel() { sel.clear(); selCue = null; }
+function selectOnly(q) { sel.clear(); sel.add(q); selCue = q; }
+function say(text, err) { message = text; messageErr = !!err; }
 
-// ---------------------------------------------------------------- code de partage
-const encode = c => { const b = new TextEncoder().encode(JSON.stringify(c)); let s = ""; for (const x of b) s += String.fromCharCode(x); return "CHOR1:" + btoa(s); };
-function decode(code) {
-  code = code.trim();
-  if (!code.startsWith("CHOR1:")) throw new Error("Ce n'est pas un code de chorégraphie (il commence par CHOR1:).");
-  try { return clampChoreo(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.slice(6)), ch => ch.charCodeAt(0))))); }
-  catch (e) { throw new Error("Code illisible : il est peut-être coupé."); }
+// ---------------------------------------------------------------- annuler / rétablir
+const hist = { owner: null, current: "", undo: [], redo: [] };
+function observe() {
+  const c = cur(), now = JSON.stringify(c);
+  if (hist.owner !== c) { hist.owner = c; hist.undo = []; hist.redo = []; hist.current = now; return; }
+  if (now === hist.current) return;
+  hist.undo.push(hist.current); if (hist.undo.length > 100) hist.undo.shift();
+  hist.redo = []; hist.current = now;
+}
+function undo(redo) {
+  observe();
+  const from = redo ? hist.redo : hist.undo, to = redo ? hist.undo : hist.redo;
+  if (!from.length) return;
+  to.push(hist.current); hist.current = from.pop();
+  const restored = clampChoreo(JSON.parse(hist.current));
+  state.list[state.active] = restored; hist.owner = restored; hist.current = JSON.stringify(restored);
+  clearSel(); say(redo ? "Rétabli." : "Annulé."); render();
 }
 
-// ---------------------------------------------------------------- lecture simulée
-const logEl = document.getElementById("log");
+// ---------------------------------------------------------------- partage : code, lien, fichier
+const b64 = bytes => { let s = ""; for (const x of bytes) s += String.fromCharCode(x); return btoa(s); };
+const unb64 = text => Uint8Array.from(atob(text), ch => ch.charCodeAt(0));
+// La copie partagée ne porte pas le rôle de celui qui l'envoie : chacun choisira le sien.
+const shareJson = c => JSON.stringify({ ...c, MyRole: c.Roles.length ? -1 : 0 });
+const encode = c => "CHOR1:" + b64(new TextEncoder().encode(shareJson(c)));
+async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+// Lien vers l'atelier : la chorégraphie voyage compressée après le « # », elle n'est donc envoyée à aucun serveur.
+async function encodeLink(c) {
+  const z = await pipe(new TextEncoder().encode(shareJson(c)), new CompressionStream("deflate-raw"));
+  return location.origin + location.pathname + "#z=" + b64(z).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function finishImport(json) {
+  const c = clampChoreo(JSON.parse(json)); c.MyRole = c.Roles.length ? -1 : 0; return c;
+}
+async function decode(code) {
+  code = code.trim();
+  const link = code.indexOf("#z=");
+  if (link < 0 && !code.startsWith("CHOR1:")) throw new Error("Ce n'est ni un code de chorégraphie (CHOR1:…) ni un lien de l'atelier.");
+  try {
+    if (link >= 0) {
+      const z = unb64(code.slice(link + 3).replace(/-/g, "+").replace(/_/g, "/"));
+      return finishImport(new TextDecoder().decode(await pipe(z, new DecompressionStream("deflate-raw"))));
+    }
+    return finishImport(new TextDecoder().decode(unb64(code.slice(6))));
+  } catch (e) { throw new Error("Code illisible : il est peut-être coupé."); }
+}
+function addImported(c) { stop(); state.list.push(c); state.active = state.list.length - 1; clearSel(); }
+function download(name, items) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([items.map(encode).join("\n") + "\n"], { type: "text/plain" }));
+  a.download = (name.replace(/[\\/:*?"<>|\[\]]/g, "_").trim() || "choregraphie") + ".chor";
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.getElementById("file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 5e6) { say("Fichier trop gros.", true); render(); return; }
+  let ok = 0, bad = 0;
+  for (const line of (await f.text()).split("\n").map(l => l.trim()).filter(Boolean)) {
+    try { addImported(await decode(line)); ok++; } catch (err) { bad++; }
+  }
+  say(ok ? `${ok} chorégraphie(s) importée(s)${bad ? `, ${bad} ligne(s) illisible(s)` : ""}.` : "Ce fichier ne contient aucune chorégraphie lisible.", !ok || bad > 0);
+  render();
+};
+
+// ---------------------------------------------------------------- chat simulé
+const logEl = document.getElementById("log"), bigEl = document.getElementById("big");
 function chat(cls, text) {
   const d = document.createElement("div"); d.className = "c-" + cls;
   const t = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -188,24 +303,55 @@ function chat(cls, text) {
 }
 const echo = text => chat("echo", "[EntreChat] " + text);
 document.getElementById("clearlog").onclick = () => { logEl.innerHTML = ""; };
+let bigTimer = 0, audio = null;
+function beep() {
+  try {
+    audio = audio || new AudioContext(); const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .35);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .35);
+  } catch (e) { /* pas de son dans ce navigateur */ }
+}
+// Rappel privé : dans le chat, et en grand à l'écran si le réglage le demande.
+function showEcho(line, big) {
+  echo(line);
+  if (state.echoSound) beep();
+  if (!state.bigEcho) return;
+  bigEl.textContent = big; bigEl.style.display = "block";
+  clearTimeout(bigTimer); bigTimer = setTimeout(() => { bigEl.style.display = "none"; }, 4500);
+}
 
+const flat = s => String(s).replace(/[\r\n]+/g, " ").trim();
 function lineFor(t, q) {
-  let text = q.Text.trim(); if (!text) return "";
+  let text = flat(q.Text); if (!text) return "";
   if (t.Kind === 1) { if (!text.startsWith("/")) text = "/" + text; return t.Silent && !text.endsWith(" motion") ? text + " motion" : text; }
   if (t.Kind === 2) return text;
   if (t.Kind === 3) { const n = macroNumber(text); return n < 0 ? "" : `Macro ${t.Channel === 1 ? "partagée" : "individuelle"} n° ${n}`; }
   const p = CHANNELS[t.Channel][1]; if (p) return p + " " + text;
   return text.startsWith("/") ? text : "";
 }
+const NO_TARGET = "<aucune>";
+// Cible demandée par un repère de texte ou d'emote : rien (on n'y touche pas), « aucune », une désignation du jeu ou un nom.
+function targetOf(t, q) {
+  if (t.Kind !== 1 && !(t.Kind === 0 && !t.Manual)) return "";
+  return String(q.Target || "").replace(/"/g, " ").trim();
+}
+function targetLabel(t, q) { const g = targetOf(t, q); return !g ? "" : g === NO_TARGET ? "aucune cible" : "cible " + g; }
+const targetPrefix = (t, q) => targetLabel(t, q) ? `(${targetLabel(t, q)}) ` : "";
 const macroNumber = text => /^\d{1,2}$/.test(String(text).trim()) ? +text : -1;
 // Le jeu compte en octets UTF-8 : une lettre accentuée en vaut 2.
 const bytesOf = line => new TextEncoder().encode(line).length;
-const tooLong = (t, q) => t.Kind < 2 && bytesOf(lineFor(t, q)) > MAX_BYTES;
+const tooLong = (t, q) => ((t.Kind === 0 && !t.Manual) || t.Kind === 1) && bytesOf(lineFor(t, q)) > MAX_BYTES;
 // Ce que le jeu afficherait une fois la ligne réellement envoyée.
 function showLive(t, q, line) {
   if (t.Kind === 3) { chat("cmd", `${line} lancée (simulation : l'atelier ne connaît pas tes macros)`); return; }
-  if (t.Kind === 1) { if (!t.Silent) chat("emote", `Toi : emote ${q.Text.trim()} (les autres te voient la faire)`); else chat("echo", `(animation ${q.Text.trim()} jouée, sans phrase dans le journal)`); return; }
-  const ch = CHANNELS[t.Channel], text = q.Text.trim();
+  const tg = targetOf(t, q);
+  if (tg) chat("cmd", tg === NO_TARGET ? "Cible retirée" : "Cible : " + tg);
+  if (t.Kind === 1) {
+    if (!t.Silent) chat("emote", `Toi : emote ${flat(q.Text)}${tg && tg !== NO_TARGET ? " vers ta cible" : ""} (les autres te voient la faire)`);
+    else chat("echo", `(animation ${flat(q.Text)} jouée, sans phrase dans le journal)`);
+    return;
+  }
+  const ch = CHANNELS[t.Channel], text = flat(q.Text);
   if (ch[2] === "cmd") chat("cmd", "Commande exécutée : " + line);
   else if (ch[2] === "emote") chat("emote", "Toi " + text);
   else if (ch[2] === "party") chat("party", "(Toi) " + text);
@@ -215,11 +361,14 @@ function showLive(t, q, line) {
 }
 function fire(t, q) {
   const line = lineFor(t, q); if (!line) return;
-  if (t.Kind === 2) echo(line); else if (state.rehearsal) echo("[Répétition] " + line);
+  if (t.Kind === 2) showEcho(">> " + line, line);
+  else if (t.Kind === 0 && t.Manual) echo("[À taper] " + line);
+  else if (state.rehearsal) echo("[Répétition] " + targetPrefix(t, q) + line);
   else if (tooLong(t, q)) echo(`Repère trop long pour le jeu (${bytesOf(line)} / ${MAX_BYTES} octets) : non envoyé.`);
   else showLive(t, q, line);
 }
 
+// ---------------------------------------------------------------- lecture simulée
 // La tête de lecture ne bouge pas pendant le décompte : on peut ainsi repartir de n'importe où, décompte compris.
 const player = { playing: false, paused: false, armed: false, base: 0, t0: 0, countLeft: 0, events: [], next: 0, lastCount: 0, duration: 0 };
 const elapsed = () => player.playing && !player.paused ? (performance.now() - player.t0) / 1000 : 0;
@@ -228,12 +377,17 @@ const countdownLeft = () => player.countLeft <= 0 ? 0 : Math.max(0, player.count
 function skipTo(pos) { player.next = 0; while (player.next < player.events.length && player.events[player.next].time < pos) player.next++; }
 // countdown : true = avec décompte, false = sans. Par défaut : décompte seulement si on part du début.
 function start(countdown) {
-  const c = cur(); let skipped = 0; player.armed = false; player.events = []; player.duration = c.Duration;
-  for (const t of c.Tracks) for (const q of t.Cues) {
-    if (!lineFor(t, q)) continue;
-    if (t.Kind === 2 && q.Lead > 0 && q.Time - q.Lead >= 0) player.events.push({ time: q.Time - q.Lead, run: () => echo(`Dans ${+q.Lead.toFixed(1)} s : ${q.Text.trim()}`) });
-    if (t.Kind !== 2 && tooLong(t, q)) { skipped++; continue; }
-    player.events.push({ time: q.Time, run: t.Kind === 2 ? () => echo(">> " + q.Text.trim()) : () => fire(t, q) });
+  const c = cur();
+  if (needsRole(c)) { echo("Choisis d'abord ton rôle (« Je joue »)."); return; }
+  let skipped = 0; player.armed = false; player.events = []; player.duration = c.Duration;
+  for (const t of c.Tracks) {
+    if (!isMine(c, t)) continue; // seulement les lignes du rôle choisi
+    for (const q of t.Cues) {
+      const line = lineFor(t, q); if (!line) continue;
+      if (t.Kind === 2 && q.Lead > 0 && q.Time - q.Lead >= 0) { const m = `Dans ${+q.Lead.toFixed(1)} s : ${line}`; player.events.push({ time: q.Time - q.Lead, run: () => showEcho(m, m) }); }
+      if (tooLong(t, q)) { skipped++; continue; }
+      player.events.push({ time: q.Time, run: () => fire(t, q) });
+    }
   }
   player.events.sort((a, b) => a.time - b.time);
   if (player.base < 0 || player.base >= c.Duration) player.base = 0;
@@ -246,7 +400,7 @@ function start(countdown) {
 }
 function announce() {
   const mode = state.rehearsal ? " (répétition : rien n'est envoyé aux autres)" : "";
-  echo(player.base > 0 ? `Reprise à ${fmt(player.base).slice(0, 5)}${mode}.` : `C'est parti !${mode}`);
+  echo(player.base > 0 ? `Reprise à ${clock(player.base)}${mode}.` : `C'est parti !${mode}`);
   player.lastCount = 0;
 }
 function halt() { player.playing = player.paused = player.armed = false; player.base = 0; player.countLeft = 0; }
@@ -258,6 +412,16 @@ function togglePause() {
   rememberRun(); render();
 }
 function seek(pos) { player.base = Math.max(0, pos); if (player.countLeft <= 0) player.t0 = performance.now(); skipTo(player.base); }
+// Un mot « lu dans le chat » : départ, pause ou arrêt, comme si un partenaire l'écrivait.
+function hear(word) {
+  chat("party", `(Partenaire) ${word}`);
+  const has = w => w.trim() && word.toLowerCase().includes(w.trim().toLowerCase());
+  if (!player.playing && !player.armed) return;
+  if (has(state.stopWord)) { stop(); echo("Arrêt demandé dans le chat."); return; }
+  if (player.playing && !player.paused && has(state.pauseWord)) { togglePause(); echo(`Pause demandée dans le chat. « ${state.trigger.trim()} » relance la lecture.`); return; }
+  if (!has(state.trigger)) return;
+  if (player.armed) start(true); else if (player.playing && player.paused) togglePause();
+}
 
 // Lecture en cours, notée dans le navigateur pour la retrouver si la page est fermée ou rechargée.
 function rememberRun() {
@@ -288,13 +452,13 @@ function tick() {
       if (pos >= player.duration) { player.playing = false; player.base = 0; forgetRun(); echo("Chorégraphie terminée."); render(); }
     }
   }
-  updatePlayhead();
+  updatePlayhead(); drawStage();
   requestAnimationFrame(tick);
 }
 function updatePlayhead() {
   const pos = position(), c = cur();
-  const clock = document.getElementById("clock");
-  if (clock) { clock.textContent = `${fmt(pos)} / ${fmt(c.Duration)}`; clock.className = "clock " + (player.playing && !player.paused ? "green" : "soft"); }
+  const cl = document.getElementById("clock");
+  if (cl) { cl.textContent = `${fmt(pos)} / ${fmt(c.Duration)}`; cl.className = "clock " + (player.playing && !player.paused ? "green" : "soft"); }
   const st = document.getElementById("status");
   if (st) st.textContent = player.armed ? `En attente de « ${state.trigger.trim()} »…` : player.playing && player.countLeft > 0 ? `Décompte : ${Math.ceil(countdownLeft())}` : "";
   const rp = document.getElementById("resumepos");
@@ -308,19 +472,101 @@ function updatePlayhead() {
   if (player.playing && !player.paused && !seeking && (x > sc.scrollLeft + sc.clientWidth - 80 || x < sc.scrollLeft)) sc.scrollLeft = Math.max(0, x - 80);
 }
 
+// ---------------------------------------------------------------- fenêtre de scène et prompteur
+function nextCues(c, pos, max) {
+  const list = [];
+  for (const t of c.Tracks) {
+    if (!isMine(c, t)) continue;
+    for (const q of t.Cues) {
+      const line = lineFor(t, q); if (q.Time < pos || !line) continue;
+      list.push({ time: q.Time, kind: t.Kind, text: t.Kind === 0 || t.Kind === 2 ? flat(q.Text) : line, manual: t.Kind === 0 && t.Manual, line });
+    }
+  }
+  return list.sort((a, b) => a.time - b.time).slice(0, max);
+}
+let stageKey = "";
+function drawStage() {
+  const c = cur(), pos = position(), el = document.getElementById("stage");
+  const status = player.armed ? `attend « ${state.trigger.trim()} »` : player.playing && player.countLeft > 0 ? `départ dans ${Math.ceil(countdownLeft())}`
+    : player.paused ? "en pause" : !player.playing ? "à l'arrêt" : state.rehearsal ? "répétition" : "EN DIRECT";
+  const section = [...c.Markers].reverse().find(m => m.Time <= pos + 0.001);
+  const role = !c.Roles.length ? "" : c.MyRole < 0 ? "rôle à choisir" : c.MyRole === 0 ? "tous les rôles" : roleName(c, c.MyRole);
+  const next = nextCues(c, pos, 6);
+  const rows = next.map((n, i) => {
+    const wait = n.time - pos;
+    return `<span class="${wait < 3 ? "green" : "soft"}">${wait < 0.05 ? "maintenant" : `dans ${Math.round(wait)} s`}</span>`
+      + `<span class="${n.manual ? "gold" : "k" + n.kind}">${n.manual ? `<button class="small" data-copy="${i}" title="Copie la ligne complète, canal compris : il reste à la coller dans le chat du jeu.">Copier</button> À TAPER : ` : ""}${esc(n.text)}</span>`;
+  }).join("");
+  const key = [clock(pos), status, section && section.Name, role, c.Name, rows].join("|");
+  const bar = el.querySelector(".bar i");
+  if (key === stageKey) { if (bar) bar.style.width = Math.min(100, pos / c.Duration * 100) + "%"; return; }
+  stageKey = key;
+  el.innerHTML = `<div><span class="bigtime ${player.playing && !player.paused ? "green" : "soft"}">${clock(pos)}</span> <span class="soft">/ ${clock(c.Duration)}</span>
+      <span class="${status === "EN DIRECT" ? "red" : "gold"}" style="margin-left:8px">${esc(status)}</span></div>
+    <div class="bar"><i style="width:${Math.min(100, pos / c.Duration * 100)}%"></i></div>
+    <div class="soft">${[c.Name, section ? section.Name : "", role].filter(Boolean).map(esc).join("  ·  ")}</div>
+    <div class="next">${rows || `<span class="soft" style="grid-column:1/3">Plus rien à venir.</span>`}</div>`;
+  el.querySelectorAll("[data-copy]").forEach(b => { b.onclick = () => navigator.clipboard && navigator.clipboard.writeText(next[+b.dataset.copy].line); });
+}
+
 // ---------------------------------------------------------------- affichage
 const app = document.getElementById("app");
+const opt = (arr, selIdx) => arr.map((x, i) => `<option value="${i}"${i === selIdx ? " selected" : ""}>${esc(x)}</option>`).join("");
+function panelHtml(c) {
+  const close = `<span class="push"></span><button class="small" data-a="panel" data-p="">Fermer</button>`;
+  if (panel === "partage") return `<div class="panel">
+    <div class="line"><b>Partager</b>${close}</div>
+    <div class="line"><span class="soft">Donner</span><button data-a="copy">Copier le code</button><button data-a="copylink">Copier le lien de l'atelier</button>
+      <button data-a="export">Exporter dans un fichier</button><button data-a="exportall">Exporter toutes les chorégraphies</button></div>
+    <div class="line"><span class="soft">Recevoir</span><button data-a="import">Importer un code ou un lien</button><button data-a="importfile">Importer un fichier</button></div></div>`;
+  if (panel === "roles") return `<div class="panel">
+    <div class="line"><b>Rôles</b><span class="soft">Un rôle par danseur. Le nom du personnage est facultatif : il sert à proposer des cibles.</span>${close}</div>
+    ${c.Roles.map((r, i) => `<div class="line"><input type="text" data-f="rname" data-i="${i}" value="${esc(r.Name)}" placeholder="Rôle ${i + 1}" maxlength="40" style="width:170px">
+      <input type="text" data-f="rchar" data-i="${i}" value="${esc(r.Character)}" placeholder="Personnage (facultatif)" maxlength="40" style="width:200px">
+      <button data-a="delrole" data-i="${i}">Retirer</button></div>`).join("")}
+    <div class="line"><button data-a="addrole"${c.Roles.length >= 24 ? " disabled" : ""}>+ Ajouter un rôle</button>
+      <span class="soft">Le metteur en scène range chaque ligne dans un rôle, puis partage un seul code : chaque danseur choisit le sien.</span></div></div>`;
+  if (panel === "sections") return `<div class="panel">
+    <div class="line"><b>Sections</b>${close}</div>
+    ${c.Markers.map((m, i) => `<div class="line"><input type="text" data-f="mname" data-i="${i}" value="${esc(m.Name)}" placeholder="Nom" maxlength="30" style="width:170px">
+      <input type="number" data-f="mtime" data-i="${i}" step="0.5" min="0" max="${c.Duration}" value="${m.Time}"> s
+      <button data-a="delmarker" data-i="${i}">Retirer</button></div>`).join("") || `<div class="soft">Aucune section pour l'instant.</div>`}</div>`;
+  if (panel === "reglages") return `<div class="panel">
+    <div class="line"><b>Réglages</b>${close}</div>
+    <div class="line"><span class="soft">Mots lus dans le chat, pour tout le groupe</span>
+      <input type="text" data-f="pauseword" value="${esc(state.pauseWord)}" placeholder="~pause" style="width:90px"> Mot de pause
+      <input type="text" data-f="stopword" value="${esc(state.stopWord)}" placeholder="~stop" style="width:90px"> Mot d'arrêt</div>
+    <div class="line"><span class="soft">Rappels privés</span>
+      <label><input type="checkbox" data-f="bigecho"${state.bigEcho ? " checked" : ""}> Les afficher aussi en grand à l'écran</label>
+      <label title="Dans le jeu : un des sons de chat, de <se.1> à <se.16>."><input type="checkbox" data-f="echosound"${state.echoSound ? " checked" : ""}> Jouer un son</label></div></div>`;
+  return "";
+}
+function textField(q, max, placeholder) {
+  return `<textarea class="box1" data-f="qtext" maxlength="${max}" placeholder="${esc(placeholder)}" title="Entrée passe à la ligne ; à l'envoi, le jeu reçoit un seul message.">${esc(q.Text)}</textarea>`;
+}
+// Cible d'un repère : ne pas y toucher, n'avoir aucune cible, ou viser un personnage.
+let targetOpen = null;
+function targetField(c, q, why) {
+  const mode = q.Target === NO_TARGET ? 1 : q.Target || targetOpen === q ? 2 : 0;
+  const tips = ["Le plugin ne touche pas à ta cible : le repère se joue avec celle que tu as à ce moment-là, s'il y en a une.",
+    "Le plugin retire ta cible juste avant : le repère ne s'adresse à personne.", ""];
+  let h = `<select data-f="qtmode" title="${tips[mode]}">${opt(["Ne pas changer", "Aucune cible", "Un personnage"], mode)}</select> Cible`;
+  if (mode === 1) h += ` <span class="soft">Ta cible est retirée juste avant.</span>`;
+  if (mode === 2) h += ` <input type="text" data-f="qtarget" list="targets" maxlength="60" value="${esc(q.Target)}" placeholder="Prénom Nom@Serveur" style="width:280px"
+      title="Nom complet du personnage, tel qu'il s'affiche en jeu : « Prénom Nom@Serveur ». Le serveur est celui d'origine du personnage ; tu peux l'omettre, sauf si deux personnages portent le même nom. Le personnage doit être affiché près de toi au moment du repère. Il est ciblé ${esc(why)} Tu peux aussi écrire une désignation du jeu : &lt;f&gt; (focalisation), &lt;2&gt; (2e du groupe)…">
+    <datalist id="targets">${c.Roles.filter(r => r.Character.trim()).map(r => `<option value="${esc(r.Character.trim())}">${esc(r.Name)}</option>`).join("")}</datalist>`;
+  return h;
+}
 function render() {
   const c = cur();
   selTrack = Math.min(Math.max(0, selTrack), Math.max(0, c.Tracks.length - 1));
-  if (selCue && !c.Tracks.some(t => t.Cues.includes(selCue))) selCue = null;
-  const t = c.Tracks[selTrack];
-  const word = state.trigger.trim();
-  const opt = (arr, selIdx) => arr.map((x, i) => `<option value="${i}"${i === selIdx ? " selected" : ""}>${esc(x)}</option>`).join("");
+  for (const q of [...sel]) if (!c.Tracks.some(t => t.Cues.includes(q))) sel.delete(q);
+  if (selCue && !sel.has(selCue)) selCue = sel.values().next().value || null;
+  const t = c.Tracks[selTrack], word = state.trigger.trim(), noRole = needsRole(c);
 
   const it = interrupted();
   let html = !it ? "" : `
-  <div class="resume"><div class="line">
+  <div class="panel resume"><div class="line">
     <span class="gold">Lecture interrompue : « ${esc(it.c.Name)} ».</span>
     <span>${it.paused ? `Elle était en pause à <b>${fmt(it.pos)}</b>.` : `Sans la coupure, elle en serait à <b id="resumepos">${fmt(it.pos)}</b> sur ${fmt(it.c.Duration)}.`}</span>
     <span class="push"></span>
@@ -331,7 +577,8 @@ function render() {
   <div class="line">
     <select data-a="pick" style="width:240px">${opt(state.list.map(x => x.Name || "(sans nom)"), state.active)}</select>
     <button data-a="new">Nouvelle</button><button data-a="dup">Dupliquer</button>
-    <button data-a="copy">Copier le code</button><button data-a="import">Importer un code</button>
+    <button data-a="undo" title="Ctrl+Z"${hist.undo.length ? "" : " disabled"}>Annuler</button><button data-a="redo" title="Ctrl+Y"${hist.redo.length ? "" : " disabled"}>Rétablir</button>
+    <button data-a="panel" data-p="partage">Partager…</button>
     <button data-a="del"${state.list.length < 2 ? " disabled" : ""}>Supprimer</button>
   </div>
   <div class="line">
@@ -341,17 +588,32 @@ function render() {
     <input type="number" data-f="dsec" min="0" max="59" value="${Math.floor(c.Duration % 60)}"> s
     <span class="${messageErr ? "red" : "green"}">${esc(message)}</span>
   </div>
+  <div class="line">
+    <button data-a="panel" data-p="roles" title="Le metteur en scène crée les rôles et range chaque ligne dans le sien. Il partage ensuite un seul code : chaque danseur choisit son rôle et ne joue que ses lignes.">Rôles…</button>
+    ${!c.Roles.length ? `<span class="soft">Aucun rôle : tu joues toutes les lignes.</span>` : `<span>Je joue</span>
+      <select data-f="myrole" style="width:220px">${c.MyRole < 0 ? `<option value="-1" selected>Choisir mon rôle…</option>` : ""}
+        ${c.Roles.map((r, i) => `<option value="${i + 1}"${c.MyRole === i + 1 ? " selected" : ""}>${esc(roleName(c, i + 1))}</option>`).join("")}
+        <option value="0"${c.MyRole === 0 ? " selected" : ""}>Tous les rôles</option></select>
+      ${c.MyRole < 0 ? `<span class="red">Choisis ton rôle avant de lancer.</span>` : c.MyRole === 0 ? `<span class="gold">Tu joues les lignes de tout le monde : à garder pour la mise en scène.</span>`
+        : `<span class="soft">Tu joues tes lignes et celles de tout le monde. Les autres sont grisées.</span>`}`}
+  </div>
+  ${["partage", "roles"].includes(panel) ? panelHtml(c) : ""}
   <hr>
   <div class="line">
-    ${!player.playing ? `<button class="main" data-a="play"${player.base > 0 ? ` title="Repart tout de suite de la tête de lecture, sans décompte. Les repères déjà passés ne sont pas rejoués."` : ""}>${player.base > 0 ? "Reprendre d'ici" : "Lancer"}</button>`
+    ${!player.playing ? `<button class="main" data-a="play"${noRole ? " disabled" : ""}${player.base > 0 ? ` title="Repart tout de suite de la tête de lecture, sans décompte. Les repères déjà passés ne sont pas rejoués."` : ""}>${player.base > 0 ? "Reprendre d'ici" : "Lancer"}</button>`
       : `<button class="main" data-a="pause">${player.paused ? "Continuer" : "Pause"}</button>`}
     <button data-a="stop">Stop</button>
     ${player.armed ? `<button data-a="stop">Annuler l'attente</button>`
-      : `<button data-a="arm"${player.playing || !word ? " disabled" : ""} title="Démarre dès que le mot de départ passe dans le chat, pour que tout le groupe parte en même temps. Si la tête de lecture est placée plus loin, tout le monde repart de cet endroit.">Attendre le signal</button>`}
+      : `<button data-a="arm"${player.playing || !word || noRole ? " disabled" : ""} title="Démarre dès que le mot de départ passe dans le chat, pour que tout le groupe parte en même temps. Si la tête de lecture est placée plus loin, tout le monde repart de cet endroit.">Attendre le signal</button>`}
     <input type="text" data-f="trigger" value="${esc(state.trigger)}" placeholder="~go" style="width:80px"> Mot de départ
     <input type="number" data-f="countdown" min="0" max="30" value="${state.countdown}"> Décompte (s)
-    ${player.armed ? `<button data-a="signal" class="gold">Simuler « ${esc(word)} » dans le chat</button>` : ""}
+    <button data-a="panel" data-p="reglages">Réglages…</button>
   </div>
+  ${player.armed || player.playing ? `<div class="line"><span class="soft">Simuler un mot écrit dans le chat :</span>
+    ${player.armed || player.paused ? `<button data-a="hear" data-w="${esc(word)}" class="gold">« ${esc(word)} »</button>` : ""}
+    ${player.playing && !player.paused && state.pauseWord.trim() ? `<button data-a="hear" data-w="${esc(state.pauseWord.trim())}">« ${esc(state.pauseWord.trim())} »</button>` : ""}
+    ${state.stopWord.trim() ? `<button data-a="hear" data-w="${esc(state.stopWord.trim())}">« ${esc(state.stopWord.trim())} »</button>` : ""}</div>` : ""}
+  ${panel === "reglages" ? panelHtml(c) : ""}
   <div class="line">
     <span id="clock" class="clock soft"></span><span id="status" class="gold"></span>
     <label title="Coché : rien n'est envoyé, tout s'affiche chez toi seulement. Décoché : tout part réellement dans le jeu."><input type="checkbox" data-f="rehearsal"${state.rehearsal ? " checked" : ""}> Répétition</label>
@@ -364,46 +626,73 @@ function render() {
     <input type="number" data-f="gmin" min="0" max="60" value="${gotoMin}"> min
     <input type="number" data-f="gsec" min="0" max="59" value="${gotoSec}"> s
     <button data-a="goto" title="Place la tête de lecture à ce temps. Ensuite : « Reprendre d'ici » pour repartir seul, ou « Attendre le signal » pour que tout le groupe reparte de là.">Placer la tête de lecture</button>
+    <span style="width:14px"></span>
+    <input type="number" data-f="bpm" min="0" max="400" step="0.1" value="${c.Bpm}" title="Tempo de la musique, en battements par minute. 0 : pas de métronome."> BPM
+    <button data-a="tap" title="Clique en rythme avec la musique, au moins trois fois : le tempo se règle tout seul.">Battre le tempo</button>
+    ${c.Bpm > 0 ? `<input type="number" data-f="boff" min="0" max="${c.Duration}" step="0.05" value="${c.BeatOffset}"> 1er temps (s)
+      <label title="Les repères glissés ou créés se posent sur les temps et les demi-temps. Maj : placement libre, par pas de 0,1 s."><input type="checkbox" data-f="snapbeat"${state.snapBeat ? " checked" : ""}> Aimanter</label>` : ""}
   </div>
+  <div class="line">
+    <span>Sections</span>
+    ${c.Markers.map((m, i) => `<button class="small gold" data-a="gomarker" data-i="${i}" title="Place la tête de lecture à ${fmt(m.Time)}.">${esc(m.Name || "Section")}</button>`).join("")}
+    <select data-a="addmarker" title="Ajoute une section là où se trouve la tête de lecture."><option value="">+ Section…</option>${SECTIONS.map(s => `<option>${s}</option>`).join("")}<option value="*">Nom personnalisé…</option></select>
+    ${c.Markers.length ? `<button class="small" data-a="panel" data-p="sections">Modifier…</button>` : ""}
+  </div>
+  ${panel === "sections" ? panelHtml(c) : ""}
   <div class="tl">
-    <div class="heads">${c.Tracks.map((x, i) => `<div class="head k${x.Kind}${i === selTrack ? " sel" : ""}" data-track="${i}">${esc(x.Name || KIND[x.Kind])}</div>`).join("")}</div>
+    <div class="heads">${c.Tracks.map((x, i) => `<div class="head k${x.Kind}${i === selTrack ? " sel" : ""}${isMine(c, x) ? "" : " other"}" data-track="${i}"${isMine(c, x) ? "" : ` title="Ligne de « ${esc(roleName(c, x.Role))} » : tu ne la joues pas."`}>${esc(x.Name || KIND[x.Kind])}${c.Roles.length && x.Role > 0 ? " · " + esc(roleName(c, x.Role)) : ""}</div>`).join("")}</div>
     <div class="scroll" id="scroll"><div class="canvas" id="canvas"></div></div>
   </div>
-  <div class="line soft" style="margin-top:6px">Double-clic sur une ligne : nouveau repère · glisser : déplacer (Maj : pas de 0,1 s) · clic sur la règle : placer la tête de lecture</div>
+  <div class="soft" style="margin:6px 0 2px">Double-clic : nouveau repère · glisser : déplacer · Ctrl+clic ou glisser dans le vide : sélection multiple</div>
+  <div class="soft" style="margin-bottom:8px">Ctrl+C / Ctrl+V : copier, coller · Suppr : supprimer · flèches : décaler · Ctrl+Z / Ctrl+Y : annuler, rétablir · Maj : pas fin</div>
   <div class="line">Ajouter une ligne :
     ${KIND.map((k, i) => `<button class="k${i}" data-a="addtrack" data-k="${i}">+ ${k}</button>`).join("")}
   </div>`;
 
   if (t) {
     html += `<div class="line"><span class="k${t.Kind}">Ligne</span>
-      <input type="text" data-f="tname" value="${esc(t.Name)}" placeholder="Nom de la ligne" style="width:160px">
+      <input type="text" data-f="tname" value="${esc(t.Name)}" placeholder="Nom de la ligne" style="width:150px">
       <select data-f="tkind">${opt(KIND, t.Kind)}</select>
-      ${t.Kind === 0 ? `<select data-f="tchan">${opt(CHANNELS.map(x => x[0]), t.Channel)}</select>` : ""}
+      ${t.Kind === 0 ? `<select data-f="tchan">${opt(CHANNELS.map(x => x[0]), t.Channel)}</select>
+        <label title="Coché : ces textes ne sont pas envoyés. Ils s'affichent dans la fenêtre de scène au bon moment, pour que tu les tapes toi-même dans le chat."><input type="checkbox" data-f="tmanual"${t.Manual ? " checked" : ""}> Prompteur</label>` : ""}
       ${t.Kind === 3 ? `<select data-f="tset" title="Les deux onglets de la fenêtre « Macros » du jeu.">${opt(MACRO_SETS, t.Channel === 1 ? 1 : 0)}</select>` : ""}
       ${t.Kind === 1 ? `<label title="Joue l'animation sans écrire « X danse. » dans le chat (ajoute « motion » à la commande)."><input type="checkbox" data-f="tsilent"${t.Silent ? " checked" : ""}> Sans phrase dans le journal</label>` : ""}
+      ${c.Roles.length ? `<select data-f="trole" title="Qui joue cette ligne : un rôle précis, ou tout le monde.">${opt(["Tout le monde", ...c.Roles.map((r, i) => roleName(c, i + 1))], t.Role)}</select>` : ""}
       <button data-a="up"${selTrack === 0 ? " disabled" : ""}>Monter</button>
       <button data-a="down"${selTrack >= c.Tracks.length - 1 ? " disabled" : ""}>Descendre</button>
       <button data-a="deltrack">Supprimer la ligne</button></div>`;
   }
 
   html += "<hr>";
-  const q = selCue, qt = q && c.Tracks.find(x => x.Cues.includes(q));
-  if (!q || !qt) {
-    html += `<div class="soft">Aucun repère sélectionné. Double-clique sur une ligne de la frise pour en poser un.</div>`;
+  const q = selCue, qt = q && trackOf(q);
+  if (sel.size > 1) {
+    const times = [...sel].map(x => x.Time);
+    html += `<div class="line"><span class="gold">${sel.size} repères sélectionnés</span><span class="soft">de ${fmt(Math.min(...times))} à ${fmt(Math.max(...times))}</span></div>
+    <div class="line">Décaler de <input type="number" data-f="shiftstep" min="0.1" max="600" step="0.1" value="${shiftStep}"> s
+      <button data-a="earlier">&lt; Plus tôt</button><button data-a="later">Plus tard &gt;</button></div>
+    <div class="line"><button data-a="copysel">Copier</button><button data-a="paste"${clip.length ? "" : " disabled"}>Coller à la tête de lecture</button>
+      <button data-a="delsel">Supprimer la sélection</button><button data-a="unsel">Désélectionner</button></div>`;
+  } else if (!q || !qt) {
+    html += `<div class="line soft">Aucun repère sélectionné. Double-clique sur une ligne de la frise pour en poser un.
+      ${clip.length ? `<button data-a="paste">Coller à la tête de lecture</button>` : ""}</div>`;
   } else {
-    html += `<div class="line k${qt.Kind}">Repère · ${KIND[qt.Kind]} · ${esc(qt.Name)}</div>
+    html += `<div class="line k${qt.Kind}">Repère · ${KIND[qt.Kind]} · ${esc(qt.Name)}${c.Roles.length && qt.Role > 0 ? " · " + esc(roleName(c, qt.Role)) : ""}</div>
     <div class="line">
       <input type="number" data-f="qtime" step="0.5" min="0" max="${c.Duration}" value="${q.Time}"> Moment (s) <span class="soft" id="qtimev">${fmt(q.Time)}</span>
       <input type="number" data-f="qlen" step="1" min="0" max="${c.Duration}" value="${q.Length}">
       <span title="Largeur du bloc sur la frise. N'a aucun effet en jeu.">Durée affichée (s)</span>
     </div><div class="line">`;
-    if (qt.Kind === 0) html += `<input class="wide" type="text" data-f="qtext" maxlength="500" value="${esc(q.Text)}" placeholder="${CHANNELS[qt.Channel][1] ? "Texte envoyé en " + CHANNELS[qt.Channel][0] : "Commande complète, par exemple : /gpose"}">`;
-    else if (qt.Kind === 1) html += `<input type="text" data-f="qtext" list="emotes" maxlength="60" value="${esc(q.Text)}" placeholder="/dance" style="width:260px"> <span class="soft">Commande de l'emote. Dans le jeu : liste complète des emotes, avec recherche.</span>`;
+    if (qt.Kind === 0) html += textField(q, 500, CHANNELS[qt.Channel][1] ? `Texte ${qt.Manual ? "à taper" : "envoyé"} en ${CHANNELS[qt.Channel][0]}` : "Commande complète, par exemple : /gpose")
+      + (qt.Manual ? "" : `</div><div class="line">${targetField(c, q, "avant d'envoyer le texte. Dans le texte, <t> s'écrit alors comme son nom.")}`);
+    else if (qt.Kind === 1) html += `<input type="text" data-f="qtext" list="emotes" maxlength="60" value="${esc(q.Text)}" placeholder="/dance" style="width:220px"> Commande
+      <span class="soft" id="emoteinfo"></span><button class="small" data-a="applylen" id="applylen" hidden>Appliquer</button>
+      </div><div class="line">${targetField(c, q, "avant de lancer l'emote, pour qu'elle lui soit adressée.")}`;
     else if (qt.Kind === 3) html += `<input type="number" data-f="qtext" min="0" max="99" step="1" value="${macroNumber(q.Text) < 0 ? "" : macroNumber(q.Text)}" placeholder="0"> Numéro de la macro (0 à 99) <span class="soft">Dans le jeu : la liste de tes macros, avec leur nom. Le jeu ne joue qu'une macro à la fois.</span>`;
-    else html += `<input class="wide" type="text" data-f="qtext" maxlength="300" value="${esc(q.Text)}" placeholder="Rappel visible par toi seul : « Déplace-toi vers la droite »">
+    else html += `${textField(q, 300, "Rappel visible par toi seul : « Déplace-toi vers la droite »")}
       </div><div class="line"><input type="number" data-f="qlead" step="1" min="0" max="600" value="${q.Lead}"> Préavis (s) <span class="soft" id="leadinfo"></span>`;
     html += `</div><div class="line">
       <button data-a="test">Essayer maintenant</button><button data-a="dupcue">Dupliquer le repère</button><button data-a="delcue">Supprimer le repère</button>
+      <button data-a="selafter" title="Sélectionne ce repère et tous ceux qui viennent après, sur toutes les lignes : pratique pour tout décaler après un changement.">Sélectionner la suite</button>
       <span class="soft" id="sendinfo"></span></div>
       ${qt.Kind === 0 ? `<div class="line"><span id="bytes" class="soft" title="Le jeu accepte 500 octets par message, commande du canal comprise (« /s » et l'espace). Une lettre accentuée compte pour 2, la plupart des symboles spéciaux pour 3."></span></div>` : ""}`;
   }
@@ -413,29 +702,39 @@ function render() {
 }
 
 function updateInfo() {
-  const c = cur(), q = selCue, t = q && c.Tracks.find(x => x.Cues.includes(q)); if (!q || !t) return;
+  const c = cur(), q = selCue, t = q && trackOf(q); if (!q || !t || sel.size > 1) return;
   const li = document.getElementById("leadinfo");
   if (li) {
     li.className = q.Lead > 0 && q.Time - q.Lead < 0 ? "red" : "soft";
     li.textContent = q.Lead > 0 && q.Time - q.Lead < 0 ? "Le préavis tomberait avant le début : il ne sera pas affiché."
-      : q.Lead > 0 ? `À ${fmt(q.Time - q.Lead)} : « Dans ${+q.Lead.toFixed(1)} s : ${q.Text} », puis le rappel à ${fmt(q.Time)}.`
+      : q.Lead > 0 ? `À ${fmt(q.Time - q.Lead)} : « Dans ${+q.Lead.toFixed(1)} s : … », puis le rappel à ${fmt(q.Time)}.`
       : "0 : le rappel s'affiche seulement au moment voulu.";
   }
   const si = document.getElementById("sendinfo"), line = lineFor(t, q);
-  si.className = line ? "soft" : "red";
-  si.textContent = !line ? (t.Kind === 0 && q.Text.trim() ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.")
-    : t.Kind === 2 ? "Visible par toi seul." : t.Kind === 3 ? "Lancera : " + line : "Enverra : " + line;
+  if (si) {
+    si.className = !line ? "red" : t.Kind === 0 && t.Manual ? "gold" : "soft";
+    si.textContent = !line ? (t.Kind === 0 && q.Text.trim() ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.")
+      : t.Kind === 2 ? "Visible par toi seul." : t.Kind === 3 ? "Lancera : " + line
+      : t.Kind === 0 && t.Manual ? "Prompteur : à taper toi-même, rien n'est envoyé." : "Enverra : " + targetPrefix(t, q) + line;
+  }
   const by = document.getElementById("bytes");
   if (by) {
     const n = bytesOf(line), over = n > MAX_BYTES;
     by.className = over ? "red" : n > MAX_BYTES * 0.9 ? "gold" : "soft";
-    by.textContent = !line ? "" : over ? `${n} / ${MAX_BYTES} : trop long de ${n - MAX_BYTES}. Le jeu refuserait ce message, il ne sera pas envoyé.` : `${n} / ${MAX_BYTES} caractères (limite du jeu)`;
+    by.textContent = !line ? "" : over ? `${n} / ${MAX_BYTES} : trop long de ${n - MAX_BYTES}. Le jeu refuserait ce message${t.Manual ? "." : ", il ne sera pas envoyé."}` : `${n} / ${MAX_BYTES} caractères (limite du jeu)`;
+  }
+  const ei = document.getElementById("emoteinfo"), al = document.getElementById("applylen");
+  if (ei) {
+    const e = findEmote(q.Text);
+    ei.textContent = !e ? "" : !e.d ? e.n : e.l ? `${e.n} · en boucle, un cycle : ${e.d} s` : `${e.n} · animation : ${e.d} s`;
+    al.hidden = !e || !e.d || Math.abs(q.Length - e.d) < 0.05;
   }
   const tv = document.getElementById("qtimev"); if (tv) tv.textContent = fmt(q.Time);
 }
 
+function cueLabel(t, q) { return !q.Text ? "(vide)" : t.Kind === 3 && macroNumber(q.Text) >= 0 ? "n° " + macroNumber(q.Text) : flat(q.Text); }
 function drawTimeline() {
-  const c = cur(), pps = state.zoom, canvas = document.getElementById("canvas");
+  const c = cur(), pps = state.zoom, canvas = document.getElementById("canvas"), beat = beatOf(c);
   const steps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
   const step = steps.find(s => s * pps >= 70) || 600;
   const minor = step / ([1, 2, 10, 60, 120, 600].includes(step) ? 2 : 5);
@@ -443,78 +742,145 @@ function drawTimeline() {
   for (let s = 0; s <= c.Duration + 0.001; s += minor) {
     const major = Math.abs(s / step - Math.round(s / step)) < 0.001, x = s * pps;
     h += `<div class="tick${major ? " major" : ""}" style="left:${x}px">${major ? `<span>${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}</span>` : ""}</div>`;
-    if (major) grid += `<div class="grid" style="left:${x}px"></div>`;
+    if (major && !beat) grid += `<div class="grid" style="left:${x}px"></div>`;
   }
+  if (beat && beat * pps >= 5) for (let s = c.BeatOffset, n = 0; s <= c.Duration + 0.001; s += beat, n++) grid += `<div class="beat${n % 4 ? "" : " bar"}" style="left:${s * pps}px"></div>`;
   h += `</div><div>`;
   c.Tracks.forEach((t, i) => {
-    h += `<div class="row${i === selTrack ? " sel" : ""}" data-row="${i}">`;
+    h += `<div class="row${i === selTrack ? " sel" : ""}${isMine(c, t) ? "" : " other"}" data-row="${i}">`;
     const sorted = [...t.Cues].sort((a, b) => a.Time - b.Time);
     sorted.forEach((q, k) => {
       const x = q.Time * pps, w = Math.max(q.Length * pps, 8), next = k + 1 < sorted.length ? (sorted[k + 1].Time - (t.Kind === 2 ? sorted[k + 1].Lead : 0)) * pps : c.Duration * pps + 60;
-      const long = q.Length > 0 && w > 30, label = esc(!q.Text ? "(vide)" : t.Kind === 3 && macroNumber(q.Text) >= 0 ? "n° " + macroNumber(q.Text) : q.Text);
+      const long = q.Length > 0 && w > 30, label = esc(cueLabel(t, q));
       if (t.Kind === 2 && q.Lead > 0) { const lx = Math.max(0, q.Time - q.Lead) * pps; h += `<div class="lead" style="left:${lx}px;width:${x - lx}px"></div>`; }
-      h += `<div class="cue k${t.Kind}${long ? " long" : ""}${q === selCue ? " sel" : ""}${tooLong(t, q) ? " over" : ""}" data-cue="${t.Cues.indexOf(q)}" style="left:${x}px;max-width:${Math.max(w, next - x - 4)}px" title="${fmt(q.Time)}  ${label}">`
+      h += `<div class="cue k${t.Kind}${long ? " long" : ""}${sel.has(q) ? " sel" : ""}${tooLong(t, q) ? " over" : ""}" data-cue="${t.Cues.indexOf(q)}" style="left:${x}px;max-width:${Math.max(w, next - x - 4)}px" title="${fmt(q.Time)}  ${label}${targetLabel(t, q) ? "\nAvant : " + esc(targetLabel(t, q)) : ""}">`
         + `<div class="blk" style="width:${w}px">${long ? `<span>${label}</span>` : ""}</div>${long ? "" : `<span>${label}</span>`}</div>`;
     });
     h += `</div>`;
   });
-  h += `</div>${grid}<div class="end" style="left:${c.Duration * pps}px"></div><div class="head-play" id="playhead"></div>`;
+  h += `</div>${grid}`;
+  c.Markers.forEach((m, i) => { h += `<div class="marker" style="left:${m.Time * pps}px"><span data-marker="${i}" title="${esc(m.Name)} · ${fmt(m.Time)} — clic : placer la tête de lecture ici">${esc(m.Name || "Section")}</span></div>`; });
+  h += `<div class="end" style="left:${c.Duration * pps}px"></div><div class="head-play" id="playhead"></div><div class="boxsel" id="boxsel" hidden></div>`;
   canvas.style.width = c.Duration * pps + 60 + "px";
   canvas.innerHTML = h;
 }
 
+// ---------------------------------------------------------------- sélection, presse-papiers
+function shiftSel(delta) {
+  if (!sel.size) return;
+  const c = cur(), times = [...sel].map(q => q.Time);
+  delta = Math.min(Math.max(delta, -Math.min(...times)), Math.max(0, c.Duration - Math.max(...times)));
+  for (const q of sel) q.Time = Math.round((q.Time + delta) * 1000) / 1000;
+}
+function selectWhere(keep) { sel.clear(); for (const t of cur().Tracks) for (const q of t.Cues) if (keep(q)) sel.add(q); selCue = [...sel].sort((a, b) => a.Time - b.Time)[0] || null; }
+function deleteSel() { for (const t of cur().Tracks) t.Cues = t.Cues.filter(q => !sel.has(q)); clearSel(); }
+function copySel() {
+  if (!sel.size) return;
+  clip = []; cur().Tracks.forEach((t, i) => t.Cues.forEach(q => { if (sel.has(q)) clip.push({ track: i, cue: { ...q } }); }));
+  say(`${clip.length} repère(s) copié(s). Ctrl+V les colle à la tête de lecture.`);
+}
+// Le premier repère collé se pose à la tête de lecture, les autres gardent leurs écarts.
+function paste() {
+  if (!clip.length) return;
+  const c = cur(), offset = position() - Math.min(...clip.map(x => x.cue.Time));
+  sel.clear();
+  for (const x of clip) {
+    if (x.track >= c.Tracks.length) continue;
+    const copy = { ...x.cue, Time: Math.min(c.Duration, Math.max(0, x.cue.Time + offset)) };
+    c.Tracks[x.track].Cues.push(copy); sel.add(copy);
+  }
+  selCue = [...sel].sort((a, b) => a.Time - b.Time)[0] || null;
+}
+// Aimante un temps : sur les demi-temps du métronome s'il est réglé, sinon par pas de 0,5 s. Maj : pas de 0,1 s.
+function snapTime(v, shift) {
+  const c = cur(), beat = beatOf(c);
+  if (beat && state.snapBeat && !shift) { const half = beat / 2; return Math.max(0, c.BeatOffset + Math.round((v - c.BeatOffset) / half) * half); }
+  const s = shift ? 0.1 : 0.5; return Math.round(Math.round(v / s) * s * 10) / 10;
+}
+function addMarker(name) {
+  const c = cur(); c.Markers.push({ Name: name, Time: Math.min(c.Duration, Math.round(position() * 10) / 10) }); c.Markers.sort((a, b) => a.Time - b.Time);
+}
+
 // ---------------------------------------------------------------- actions
-function say(text, err) { message = text; messageErr = !!err; }
 const dlg = document.getElementById("dlg");
 function openDialog(text, value, onOk) {
   document.getElementById("dlgtext").textContent = text; document.getElementById("dlgerr").textContent = "";
   const area = document.getElementById("dlgarea"); area.value = value; area.readOnly = !onOk;
   document.getElementById("dlgok").style.display = onOk ? "" : "none";
-  document.getElementById("dlgok").onclick = () => { try { onOk(area.value); dlg.close(); } catch (e) { document.getElementById("dlgerr").textContent = e.message; } };
+  document.getElementById("dlgok").onclick = async () => { try { await onOk(area.value); dlg.close(); } catch (e) { document.getElementById("dlgerr").textContent = e.message; } };
   dlg.showModal(); area.select();
 }
 document.getElementById("dlgcancel").onclick = () => dlg.close();
+function toClipboard(text, done, fallback) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { say(done); render(); }).catch(() => openDialog(fallback, text, null));
+}
 
 app.addEventListener("click", e => {
   const head = e.target.closest("[data-track]");
-  if (head) { selTrack = +head.dataset.track; selCue = null; render(); return; }
+  if (head) { selTrack = +head.dataset.track; clearSel(); render(); return; }
   const b = e.target.closest("button[data-a]"); if (!b) return;
   const c = cur(), t = c.Tracks[selTrack], a = b.dataset.a;
-  if (a === "new") { stop(); state.list.push({ Name: "Nouvelle chorégraphie", Duration: 60, Tracks: ["Paroles", "Emotes", "Rappels"].map((k, i) => ({ Name: k, Kind: i, Channel: 0, Silent: false, Cues: [] })) }); state.active = state.list.length - 1; selCue = null; }
-  else if (a === "dup") { const copy = JSON.parse(JSON.stringify(c)); copy.Name += " (copie)"; state.list.push(copy); state.active = state.list.length - 1; selCue = null; }
-  else if (a === "del") { if (!confirm(`Supprimer « ${c.Name} » ?`)) return; stop(); state.list.splice(state.active, 1); selCue = null; }
-  else if (a === "copy") {
-    const code = encode(c);
-    (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { say("Code copié : colle-le dans le plugin avec « Importer un code »."); render(); })
-      .catch(() => openDialog("Copie ce code, puis utilise « Importer un code » dans le plugin :", code, null));
-    return;
-  }
-  else if (a === "import") { openDialog("Colle ici un code CHOR1:… copié depuis le plugin :", "", v => { const imp = decode(v); stop(); state.list.push(imp); state.active = state.list.length - 1; selCue = null; say(`« ${imp.Name} » importée.`); render(); }); return; }
+  if (a === "new") { stop(); state.list.push(clampChoreo({ Name: "Nouvelle chorégraphie", Duration: 60, Tracks: ["Paroles", "Emotes", "Rappels"].map((k, i) => ({ Name: k, Kind: i, Cues: [] })) })); state.active = state.list.length - 1; clearSel(); }
+  else if (a === "dup") { const copy = JSON.parse(JSON.stringify(c)); copy.Name += " (copie)"; state.list.push(copy); state.active = state.list.length - 1; clearSel(); }
+  else if (a === "del") { if (!confirm(`Supprimer « ${c.Name} » ?`)) return; stop(); state.list.splice(state.active, 1); clearSel(); }
+  else if (a === "undo" || a === "redo") { undo(a === "redo"); return; }
+  else if (a === "panel") panel = panel === b.dataset.p ? "" : b.dataset.p;
+  else if (a === "copy") { toClipboard(encode(c), "Code copié : colle-le dans le plugin avec « Partager », puis « Importer le code ».", "Copie ce code, puis importe-le dans le plugin :"); return; }
+  else if (a === "copylink") { encodeLink(c).then(l => toClipboard(l, "Lien copié : il ouvre l'atelier avec cette chorégraphie déjà chargée.", "Copie ce lien :")); return; }
+  else if (a === "export") { download(c.Name, [c]); return; }
+  else if (a === "exportall") { download("mes-choregraphies", state.list); return; }
+  else if (a === "importfile") { document.getElementById("file").click(); return; }
+  else if (a === "import") { openDialog("Colle ici un code CHOR1:… ou un lien de l'atelier :", "", async v => { const imp = await decode(v); addImported(imp); say(`« ${imp.Name} » importée.`); render(); }); return; }
+  else if (a === "addrole") { c.Roles.push({ Name: `Danseur ${c.Roles.length + 1}`, Character: "" }); if (c.Roles.length === 1) c.MyRole = 0; }
+  else if (a === "delrole") { const i = +b.dataset.i, used = c.Tracks.filter(x => x.Role === i + 1).length; if (used && !confirm(`${used} ligne(s) sont confiées à ce rôle. Le retirer ? Elles reviendront à tout le monde.`)) return; removeRole(c, i); }
+  else if (a === "delmarker") c.Markers.splice(+b.dataset.i, 1);
+  else if (a === "gomarker") { seek(c.Markers[+b.dataset.i].Time); if (player.playing) rememberRun(); }
   else if (a === "play") { start(); return; }
   else if (a === "pause") { togglePause(); return; }
   else if (a === "stop") { stop(); return; }
-  else if (a === "arm") { const pos = player.playing ? 0 : player.base; stop(); player.base = pos; player.armed = true; }
-  else if (a === "signal") { chat("party", `(Partenaire) ${state.trigger.trim()}`); start(true); return; }
+  else if (a === "arm") { if (needsRole(c)) return; const pos = player.playing ? 0 : player.base; stop(); player.base = pos; player.armed = true; }
+  else if (a === "hear") { hear(b.dataset.w); render(); return; }
   else if (a === "goto") { seek(Math.min(gotoMin * 60 + gotoSec, c.Duration)); if (player.playing) rememberRun(); }
-  else if (a === "resume") { const it = interrupted(); if (!it) return; state.active = state.run.index; selCue = null; halt(); player.base = it.pos; start(false); return; }
+  else if (a === "tap") {
+    const now = performance.now(); if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
+    taps.push(now); if (taps.length > 8) taps.shift();
+    if (taps.length >= 3) c.Bpm = Math.min(400, Math.max(20, Math.round(60000 * (taps.length - 1) / (taps[taps.length - 1] - taps[0]) * 10) / 10));
+  }
+  else if (a === "resume") { const it = interrupted(); if (!it) return; state.active = state.run.index; clearSel(); halt(); player.base = it.pos; start(false); return; }
   else if (a === "ignore") { stop(); return; }
-  else if (a === "addtrack") { const k = +b.dataset.k; c.Tracks.push({ Name: KIND[k], Kind: k, Channel: 0, Silent: false, Cues: [] }); selTrack = c.Tracks.length - 1; selCue = null; }
+  else if (a === "addtrack") { const k = +b.dataset.k; c.Tracks.push({ Name: KIND[k], Kind: k, Channel: 0, Silent: false, Role: 0, Manual: false, Cues: [] }); selTrack = c.Tracks.length - 1; clearSel(); }
   else if (a === "up") { [c.Tracks[selTrack - 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack - 1]]; selTrack--; }
   else if (a === "down") { [c.Tracks[selTrack + 1], c.Tracks[selTrack]] = [c.Tracks[selTrack], c.Tracks[selTrack + 1]]; selTrack++; }
-  else if (a === "deltrack") { if (t.Cues.length && !confirm("Cette ligne contient des repères. La supprimer ?")) return; c.Tracks.splice(selTrack, 1); selCue = null; }
+  else if (a === "deltrack") { if (t.Cues.length && !confirm("Cette ligne contient des repères. La supprimer ?")) return; c.Tracks.splice(selTrack, 1); clearSel(); }
+  else if (a === "earlier") shiftSel(-shiftStep);
+  else if (a === "later") shiftSel(shiftStep);
+  else if (a === "copysel") copySel();
+  else if (a === "paste") paste();
+  else if (a === "delsel") deleteSel();
+  else if (a === "unsel") clearSel();
   else if (selCue) {
-    const qt = c.Tracks.find(x => x.Cues.includes(selCue));
+    const qt = trackOf(selCue);
     if (a === "test") { fire(qt, selCue); return; }
-    if (a === "dupcue") { const copy = { ...selCue, Time: Math.min(c.Duration, selCue.Time + Math.max(selCue.Length, 2)) }; qt.Cues.push(copy); selCue = copy; }
-    if (a === "delcue") { qt.Cues.splice(qt.Cues.indexOf(selCue), 1); selCue = null; }
+    if (a === "dupcue") { const copy = { ...selCue, Time: Math.min(c.Duration, selCue.Time + Math.max(selCue.Length, 2)) }; qt.Cues.push(copy); selectOnly(copy); }
+    if (a === "delcue") { qt.Cues.splice(qt.Cues.indexOf(selCue), 1); clearSel(); }
+    if (a === "selafter") { const from = selCue.Time; selectWhere(q => q.Time >= from); }
+    if (a === "applylen") { const em = findEmote(selCue.Text); if (em && em.d) selCue.Length = Math.min(em.d, c.Duration); }
   }
-  render();
+  observe(); render();
 });
 
 // Champs : on met à jour le modèle sans tout redessiner, pour ne pas perdre le curseur pendant la saisie.
 function onField(e, final) {
-  const el = e.target, f = el.dataset.f; if (!f) { if (el.dataset.a === "pick") { stop(); state.active = +el.value; selCue = null; render(); } return; }
-  const c = cur(), t = c.Tracks[selTrack], q = selCue;
+  const el = e.target, f = el.dataset.f, c = cur();
+  if (!f) {
+    if (el.dataset.a === "pick") { stop(); state.active = +el.value; clearSel(); render(); }
+    if (el.dataset.a === "addmarker" && el.value) {
+      const name = el.value === "*" ? (prompt("Nom de la section :", "") || "").trim().slice(0, 30) : el.value;
+      if (name) addMarker(name); observe(); render();
+    }
+    return;
+  }
+  const t = c.Tracks[selTrack], q = selCue, i = +el.dataset.i;
   let full = final;
   if (f === "cname") c.Name = el.value;
   else if (f === "dmin" || f === "dsec") {
@@ -522,9 +888,24 @@ function onField(e, final) {
     const m = num(app.querySelector("[data-f=dmin]").value, 0, 60, 1), s = num(app.querySelector("[data-f=dsec]").value, 0, 59, 0);
     c.Duration = num(m * 60 + s, 5, 3600, 60); clampChoreo(c);
   }
+  else if (f === "myrole") { c.MyRole = +el.value; full = true; }
+  else if (f === "rname") c.Roles[i].Name = el.value;
+  else if (f === "rchar") c.Roles[i].Character = el.value;
+  else if (f === "mname") c.Markers[i].Name = el.value;
+  else if (f === "mtime") { c.Markers[i].Time = num(el.value, 0, c.Duration, 0); if (final) c.Markers.sort((a, b) => a.Time - b.Time); }
   else if (f === "gmin") { gotoMin = Math.round(num(el.value, 0, 60, 0)); return; }
   else if (f === "gsec") { gotoSec = Math.round(num(el.value, 0, 59, 0)); return; }
+  else if (f === "shiftstep") { shiftStep = num(el.value, 0.1, 600, 1); return; }
+  else if (f === "bpm") { if (!final) return; c.Bpm = num(el.value, 0, 400, 0); if (c.Bpm < 20) c.Bpm = 0; }
+  else if (f === "boff") c.BeatOffset = num(el.value, 0, c.Duration, 0);
+  else if (f === "snapbeat") state.snapBeat = el.checked;
+  else if (f === "pauseword") state.pauseWord = el.value;
+  else if (f === "stopword") state.stopWord = el.value;
+  else if (f === "bigecho") state.bigEcho = el.checked;
+  else if (f === "echosound") { state.echoSound = el.checked; if (el.checked) beep(); }
   else if (f === "tset") { t.Channel = +el.value; full = true; }
+  else if (f === "trole") { t.Role = +el.value; full = true; }
+  else if (f === "tmanual") { t.Manual = el.checked; full = true; }
   else if (f === "trigger") state.trigger = el.value;
   else if (f === "countdown") state.countdown = Math.round(num(el.value, 0, 30, 3));
   else if (f === "rehearsal") { state.rehearsal = el.checked; full = true; }
@@ -533,54 +914,112 @@ function onField(e, final) {
   else if (f === "tkind") { t.Kind = +el.value; full = true; }
   else if (f === "tchan") { t.Channel = +el.value; full = true; }
   else if (f === "tsilent") t.Silent = el.checked;
-  else if (q && f === "qtext") q.Text = el.value;
+  else if (q && f === "qtext") {
+    q.Text = el.value;
+    // Une emote reconnue donne tout de suite sa durée au bloc.
+    if (final && trackOf(q).Kind === 1) { const em = findEmote(q.Text); if (em && em.d && !q.Length) { q.Length = Math.min(em.d, c.Duration); full = true; } }
+  }
+  else if (q && f === "qtarget") q.Target = el.value;
+  else if (q && f === "qtmode") { const m = +el.value; q.Target = m === 1 ? NO_TARGET : m === 2 && q.Target !== NO_TARGET ? q.Target : ""; targetOpen = m === 2 ? q : null; full = true; }
   else if (q && f === "qtime") q.Time = num(el.value, 0, c.Duration, q.Time);
   else if (q && f === "qlen") q.Length = num(el.value, 0, c.Duration, 0);
   else if (q && f === "qlead") q.Lead = num(el.value, 0, 600, 0);
+  if (final) observe();
   if (full) render(); else { drawTimeline(); updateInfo(); updatePlayhead(); save(); }
 }
 app.addEventListener("input", e => onField(e, false));
 app.addEventListener("change", e => onField(e, true));
 
 // Souris sur la frise.
-let drag = null, seeking = false, lastDown = { t: 0, x: 0, row: -1 };
-const timeAt = e => { const r = document.getElementById("canvas").getBoundingClientRect(); return Math.min(cur().Duration, Math.max(0, (e.clientX - r.left) / state.zoom)); };
-const snapOf = e => e.shiftKey ? 0.1 : 0.5;
-const snapTo = (v, s) => Math.round(Math.round(v / s) * s * 10) / 10;
+let drag = null, seeking = false, box = null, lastDown = { t: 0, x: 0, row: -1 };
+const canvasRect = () => document.getElementById("canvas").getBoundingClientRect();
+const timeAt = e => Math.min(cur().Duration, Math.max(0, (e.clientX - canvasRect().left) / state.zoom));
 app.addEventListener("pointerdown", e => {
   if (!e.target.closest("#canvas") || e.button !== 0) return;
-  const c = cur();
+  const c = cur(), mk = e.target.closest("[data-marker]");
+  if (mk) { seek(c.Markers[+mk.dataset.marker].Time); if (player.playing) rememberRun(); else render(); e.preventDefault(); return; }
   if (e.target.closest("#ruler")) { seeking = true; seek(timeAt(e)); if (!player.playing) render(); e.preventDefault(); return; }
   const row = e.target.closest("[data-row]"); if (!row) return;
   const i = +row.dataset.row, cueEl = e.target.closest("[data-cue]");
   selTrack = i;
-  if (cueEl) { selCue = c.Tracks[i].Cues[+cueEl.dataset.cue]; drag = { cue: selCue, offset: timeAt(e) - selCue.Time, moved: false, x: e.clientX }; }
-  else {
+  if (cueEl) {
+    const q = c.Tracks[i].Cues[+cueEl.dataset.cue];
+    if (e.ctrlKey || e.metaKey) { if (!sel.delete(q)) sel.add(q); selCue = sel.has(q) ? q : (sel.values().next().value || null); }
+    else { if (!sel.has(q)) selectOnly(q); selCue = q; drag = { cue: q, offset: timeAt(e) - q.Time, moved: false, x: e.clientX }; }
+  } else {
     // Double-clic détecté ici : le premier clic redessine la frise, ce qui empêche l'événement dblclick d'arriver.
     const now = performance.now(), twice = now - lastDown.t < 450 && Math.abs(e.clientX - lastDown.x) < 6 && lastDown.row === i;
     lastDown = { t: twice ? 0 : now, x: e.clientX, row: i };
-    selCue = null;
+    if (!e.ctrlKey && !e.metaKey) clearSel();
     if (twice) {
-      selCue = { Time: snapTo(timeAt(e), snapOf(e)), Text: "", Lead: 0, Length: 0 };
-      c.Tracks[i].Cues.push(selCue);
+      const q = { Time: Math.min(c.Duration, snapTime(timeAt(e), e.shiftKey)), Text: "", Lead: 0, Length: 0, Target: "" };
+      c.Tracks[i].Cues.push(q); selectOnly(q);
       render(); e.preventDefault();
       const f = app.querySelector("[data-f=qtext]"); if (f) setTimeout(() => f.focus(), 0);
       return;
     }
+    box = { x: e.clientX, y: e.clientY, active: false };
   }
   render(); e.preventDefault();
 });
 document.addEventListener("pointermove", e => {
   if (seeking) { seek(timeAt(e)); return; }
+  if (box) {
+    // Rectangle de sélection : glisser dans le vide entoure plusieurs repères.
+    if (!box.active && Math.abs(e.clientX - box.x) < 5 && Math.abs(e.clientY - box.y) < 5) return;
+    box.active = true; box.x2 = e.clientX; box.y2 = e.clientY;
+    const r = canvasRect(), el = document.getElementById("boxsel");
+    if (el) { el.hidden = false; el.style.left = Math.min(box.x, box.x2) - r.left + "px"; el.style.top = Math.min(box.y, box.y2) - r.top + "px";
+      el.style.width = Math.abs(box.x2 - box.x) + "px"; el.style.height = Math.abs(box.y2 - box.y) + "px"; }
+    return;
+  }
   if (!drag) return;
   if (!drag.moved && Math.abs(e.clientX - drag.x) < 4) return;
   drag.moved = true;
-  drag.cue.Time = Math.min(cur().Duration, Math.max(0, snapTo(timeAt(e) - drag.offset, snapOf(e))));
+  // Tous les repères sélectionnés suivent celui qu'on tire, en gardant leurs écarts.
+  const target = Math.min(cur().Duration, Math.max(0, snapTime(timeAt(e) - drag.offset, e.shiftKey)));
+  shiftSel(target - drag.cue.Time);
   drawTimeline(); updatePlayhead(); updateInfo();
   const f = app.querySelector("[data-f=qtime]"); if (f) f.value = drag.cue.Time;
 });
-document.addEventListener("pointerup", () => { if (drag && drag.moved) save(); if (seeking && player.playing) rememberRun(); if (seeking && !player.playing) render(); drag = null; seeking = false; });
-render();
+document.addEventListener("pointerup", () => {
+  if (box && box.active) {
+    const c = cur(), r = canvasRect(), rows = [...document.querySelectorAll("[data-row]")];
+    const t0 = (Math.min(box.x, box.x2) - r.left) / state.zoom, t1 = (Math.max(box.x, box.x2) - r.left) / state.zoom;
+    const y0 = Math.min(box.y, box.y2), y1 = Math.max(box.y, box.y2);
+    rows.forEach((el, i) => { const b = el.getBoundingClientRect(); if (b.bottom < y0 || b.top > y1) return; for (const q of c.Tracks[i].Cues) if (q.Time + q.Length >= t0 && q.Time <= t1) sel.add(q); });
+    selCue = [...sel].sort((a, b) => a.Time - b.Time)[0] || null; box = null; render(); return;
+  }
+  box = null;
+  if (drag && drag.moved) { observe(); save(); render(); }
+  if (seeking && player.playing) rememberRun();
+  if (seeking && !player.playing) render();
+  drag = null; seeking = false;
+});
+// Raccourcis de la frise, quand on n'est pas en train d'écrire dans un champ.
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, select, dialog")) return;
+  const ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (ctrl && k === "z") { undo(e.shiftKey); }
+  else if (ctrl && k === "y") { undo(true); }
+  else if (ctrl && k === "a") { selectWhere(() => true); render(); }
+  else if (ctrl && k === "c") { if (!sel.size) return; copySel(); render(); }
+  else if (ctrl && k === "v") { if (!clip.length) return; paste(); observe(); render(); }
+  else if (k === "delete") { if (!sel.size) return; deleteSel(); observe(); render(); }
+  else if (k === "arrowleft" || k === "arrowright") { if (!sel.size) return; shiftSel((k === "arrowleft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.5)); observe(); render(); }
+  else return;
+  e.preventDefault();
+});
+
+// Un lien de l'atelier (#z=…) charge sa chorégraphie à l'ouverture.
+async function openLink() {
+  if (!location.hash.startsWith("#z=")) return;
+  try { const c = await decode(location.hash); addImported(c); say(`« ${c.Name} » chargée depuis le lien.`); }
+  catch (e) { say("Le lien est illisible : il est peut-être coupé.", true); }
+  history.replaceState(null, "", location.pathname);
+  render();
+}
+observe(); render(); openLink();
 requestAnimationFrame(tick);
 </script>
 </body>

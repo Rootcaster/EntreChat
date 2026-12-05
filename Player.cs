@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.Text;
 using FFXIVClientStructs.FFXIV.Client.System.String;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -9,6 +12,9 @@ using FFXIVClientStructs.FFXIV.Client.UI.Shell;
 
 namespace EntreChat;
 
+/// <summary>Un repère à venir, pour la fenêtre de scène et le prompteur.</summary>
+public readonly record struct Upcoming(double Time, TrackKind Kind, string Text, bool Manual, string Line);
+
 /// <summary>Joue une chorégraphie : déclenche chaque repère à son heure.</summary>
 public sealed class Player
 {
@@ -16,13 +22,17 @@ public sealed class Player
     {
         /// <summary>Affiché chez soi seulement.</summary>
         Local,
+        /// <summary>Rappel privé : affiché chez soi, et en grand si le réglage le demande.</summary>
+        Echo,
         /// <summary>Ligne envoyée dans le chat du jeu.</summary>
         Chat,
         /// <summary>Macro du joueur à exécuter.</summary>
         Macro,
+        /// <summary>Changement de cible, juste avant le repère qui suit.</summary>
+        Target,
     }
 
-    private readonly record struct Ev(double Time, EvKind Kind, string Line, int Set = 0, int Number = 0);
+    private readonly record struct Ev(double Time, EvKind Kind, string Line, int Set = 0, int Number = 0, string Big = "");
 
     private readonly Configuration config;
     private readonly Stopwatch clock = new();
@@ -38,6 +48,9 @@ public sealed class Player
     private Choreography? armed;
 
     public Player(Configuration config) => this.config = config;
+
+    /// <summary>Appelé pour chaque rappel privé, avec le texte à afficher en grand.</summary>
+    public event Action<string>? EchoShown;
 
     public bool Playing { get; private set; }
 
@@ -58,6 +71,12 @@ public sealed class Player
     /// </summary>
     public void Start(Choreography c, bool? countdown = null)
     {
+        if (c.NeedsRole)
+        {
+            Print("Choisis d'abord ton rôle dans la fenêtre d'EntreChat (« Je joue »).");
+            return;
+        }
+
         this.armed = null;
         this.outbox.Clear();
         this.rehearsal = this.config.Rehearsal;
@@ -86,6 +105,12 @@ public sealed class Player
     /// <summary>Attend le mot de départ. La lecture partira de la tête de lecture, après le décompte.</summary>
     public void Arm(Choreography c)
     {
+        if (c.NeedsRole)
+        {
+            Print("Choisis d'abord ton rôle dans la fenêtre d'EntreChat (« Je joue »).");
+            return;
+        }
+
         var pos = this.Playing ? 0 : this.basePos;
         this.Stop();
         this.basePos = pos;
@@ -148,11 +173,14 @@ public sealed class Player
     {
         if (this.outbox.Count > 0 && (DateTime.UtcNow - this.lastSend).TotalSeconds >= this.config.SendDelay)
         {
-            this.lastSend = DateTime.UtcNow;
             var ev = this.outbox.Dequeue();
+
+            // Un changement de cible n'est pas un message : le repère qui le suit part dès l'image suivante.
+            if (ev.Kind != EvKind.Target) this.lastSend = DateTime.UtcNow;
             try
             {
-                if (ev.Kind == EvKind.Macro) RunMacro(ev.Set, ev.Number);
+                if (ev.Kind == EvKind.Target) ApplyTarget(ev.Line);
+                else if (ev.Kind == EvKind.Macro) RunMacro(ev.Set, ev.Number);
                 else SendChat(ev.Line);
             }
             catch (Exception e)
@@ -187,6 +215,7 @@ public sealed class Player
         {
             var ev = this.events[this.next++];
             if (ev.Kind == EvKind.Local) Print(ev.Line);
+            else if (ev.Kind == EvKind.Echo) this.ShowEcho(ev.Line, ev.Big);
             else if (this.rehearsal) Print("[Répétition] " + ev.Line);
             else this.outbox.Enqueue(ev);
         }
@@ -202,30 +231,52 @@ public sealed class Player
         }
     }
 
-    /// <summary>Lance la chorégraphie en attente si le mot de départ passe dans le chat.</summary>
+    /// <summary>Réagit aux mots lus dans le chat : départ, pause et arrêt, pour tout le groupe à la fois.</summary>
     public void OnChat(string text)
     {
-        if (this.armed == null) return;
-        var word = this.config.TriggerWord.Trim();
-        if (word.Length == 0 || !text.Contains(word, StringComparison.OrdinalIgnoreCase)) return;
-        this.Start(this.armed, true);
+        if (this.armed == null && !this.Playing) return;
+        if (Has(text, this.config.StopWord) && (this.Playing || this.armed != null))
+        {
+            this.Stop();
+            Print("Arrêt demandé dans le chat.");
+            return;
+        }
+
+        if (this.Playing && !this.Paused && Has(text, this.config.PauseWord))
+        {
+            this.TogglePause();
+            Print($"Pause demandée dans le chat. « {this.config.TriggerWord.Trim()} » relance la lecture.");
+            return;
+        }
+
+        if (!Has(text, this.config.TriggerWord)) return;
+        if (this.armed != null) this.Start(this.armed, true);
+        else if (this.Playing && this.Paused) this.TogglePause();
     }
+
+    /// <summary>Vrai si une lecture ou une attente est en cours : il faut alors écouter le chat.</summary>
+    public bool Listening => this.Playing || this.armed != null;
 
     /// <summary>Déclenche un seul repère tout de suite, pour l'essayer.</summary>
     public void Test(Track t, Cue c)
     {
         var line = LineFor(t, c);
         if (line.Length == 0) return;
-        if (t.Kind == TrackKind.Echo) Print(line);
-        else if (this.config.Rehearsal) Print("[Répétition] " + line);
+        if (t.Kind == TrackKind.Echo) this.ShowEcho(line, line);
+        else if (t.Kind == TrackKind.Text && t.Manual) Print("[À taper] " + line);
+        else if (this.config.Rehearsal) Print("[Répétition] " + TargetPrefix(t, c) + line);
         else if (TooLong(t, c)) Print($"Repère trop long pour le jeu ({ChatLimits.Bytes(line)} / {ChatLimits.MaxBytes} octets) : non envoyé.");
-        else this.outbox.Enqueue(EventFor(t, c, line));
+        else
+        {
+            if (TargetOf(t, c) is { Length: > 0 } target) this.outbox.Enqueue(new Ev(c.Time, EvKind.Target, target));
+            this.outbox.Enqueue(EventFor(t, c, line));
+        }
     }
 
     /// <summary>Ce que le repère enverra : la ligne de chat complète, ou la description de la macro. Vide si le repère est inutilisable.</summary>
     public static string LineFor(Track t, Cue c)
     {
-        var text = c.Text.Trim();
+        var text = c.Text.Replace('\r', ' ').Replace('\n', ' ').Trim();
         if (text.Length == 0) return "";
         switch (t.Kind)
         {
@@ -243,9 +294,77 @@ public sealed class Player
         }
     }
 
-    /// <summary>Vrai si la ligne dépasse ce que le chat du jeu accepte. Les échos et les macros ne sont pas concernés.</summary>
+    /// <summary>
+    /// Cible demandée par un repère de texte ou d'emote, ou vide s'il ne touche pas à la cible.
+    /// <see cref="Targets.None"/> : désélectionner. « &lt;t&gt; », « &lt;f&gt; »… : désignation du jeu. Sinon le nom d'un personnage.
+    /// </summary>
+    public static string TargetOf(Track t, Cue c)
+    {
+        if (t.Kind != TrackKind.Emote && !(t.Kind == TrackKind.Text && !t.Manual)) return "";
+        return (c.Target ?? "").Replace('"', ' ').Trim();
+    }
+
+    /// <summary>Ce que le repère fera de la cible, en clair, ou vide.</summary>
+    public static string TargetLabel(Track t, Cue c)
+    {
+        var target = TargetOf(t, c);
+        return target.Length == 0 ? "" : target == Targets.None ? "aucune cible" : "cible " + target;
+    }
+
+    private static string TargetPrefix(Track t, Cue c) => TargetLabel(t, c) is { Length: > 0 } label ? $"({label}) " : "";
+
+    /// <summary>Change la cible du joueur. Un nom se cherche parmi les personnages affichés autour de lui.</summary>
+    private static void ApplyTarget(string target)
+    {
+        if (target == Targets.None)
+        {
+            Plugin.TargetManager.Target = null;
+            return;
+        }
+
+        if (target.StartsWith('<'))
+        {
+            SendChat("/target " + target);
+            return;
+        }
+
+        Targets.Split(target, out var name, out var world);
+        var me = Plugin.ObjectTable[0];
+        var found = Plugin.ObjectTable
+            .OfType<IPlayerCharacter>()
+            .Where(p => string.Equals(p.Name.TextValue, name, StringComparison.OrdinalIgnoreCase)
+                        && (world.Length == 0 || string.Equals(p.HomeWorld.ValueNullable?.Name.ExtractText() ?? "", world, StringComparison.OrdinalIgnoreCase)))
+            .OrderBy(p => me == null ? 0 : Vector3.DistanceSquared(p.Position, me.Position))
+            .FirstOrDefault();
+        if (found == null) Print($"Cible introuvable près de toi : {target}. La cible n'a pas changé.");
+        else Plugin.TargetManager.Target = found;
+    }
+
+    /// <summary>Vrai si la ligne dépasse ce que le chat du jeu accepte. Les échos, les macros et le prompteur ne sont pas concernés.</summary>
     public static bool TooLong(Track t, Cue c) =>
-        t.Kind is TrackKind.Text or TrackKind.Emote && ChatLimits.Bytes(LineFor(t, c)) > ChatLimits.MaxBytes;
+        ((t.Kind == TrackKind.Text && !t.Manual) || t.Kind == TrackKind.Emote) && ChatLimits.Bytes(LineFor(t, c)) > ChatLimits.MaxBytes;
+
+    /// <summary>Les prochains repères que ce joueur jouera ou devra taper, à partir d'une position.</summary>
+    public static List<Upcoming> NextCues(Choreography c, double pos, int max)
+    {
+        var list = new List<Upcoming>();
+        foreach (var t in c.Tracks)
+        {
+            if (!c.IsMine(t)) continue;
+            foreach (var cue in t.Cues)
+            {
+                if (cue.Time < pos || cue.Time > c.Duration) continue;
+                var line = LineFor(t, cue);
+                if (line.Length == 0) continue;
+                var text = t.Kind is TrackKind.Text or TrackKind.Echo ? cue.Text.Replace('\n', ' ').Trim() : line;
+                list.Add(new Upcoming(cue.Time, t.Kind, text, t.Kind == TrackKind.Text && t.Manual, line));
+            }
+        }
+
+        list.Sort((a, b) => a.Time.CompareTo(b.Time));
+        if (list.Count > max) list.RemoveRange(max, list.Count - max);
+        return list;
+    }
 
     /// <summary>
     /// Lecture notée dans la configuration et pas terminée : la chorégraphie, et la position où elle en serait maintenant.
@@ -294,13 +413,40 @@ public sealed class Player
         }
     }
 
+    /// <summary>Joue un des sons de chat du jeu (&lt;se.1&gt; à &lt;se.16&gt;).</summary>
+    public static void PlaySound(int number)
+    {
+        if (number is < 1 or > 16) return;
+        try
+        {
+            UIGlobals.PlayChatSoundEffect((uint)number);
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Error(e, "Son impossible.");
+        }
+    }
+
     public static void Print(string text) =>
         Plugin.ChatGui.Print(new XivChatEntry { Message = "[EntreChat] " + text, Type = XivChatType.Echo });
+
+    private static bool Has(string text, string? word)
+    {
+        word = (word ?? "").Trim();
+        return word.Length > 0 && text.Contains(word, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static Ev EventFor(Track t, Cue c, string line) =>
         t.Kind == TrackKind.Macro && Macros.TryNumber(c.Text, out var number)
             ? new Ev(c.Time, EvKind.Macro, line, Macros.SetOf(t), number)
             : new Ev(c.Time, EvKind.Chat, line);
+
+    private void ShowEcho(string line, string big)
+    {
+        Print(line);
+        PlaySound(this.config.EchoSound);
+        if (this.config.BigEcho) this.EchoShown?.Invoke(big);
+    }
 
     private void Announce()
     {
@@ -335,13 +481,17 @@ public sealed class Player
         this.config.Save();
     }
 
-    /// <summary>Prépare la liste des événements. Renvoie le nombre de repères écartés parce que trop longs pour le jeu.</summary>
+    /// <summary>
+    /// Prépare la liste des événements : seulement les lignes du rôle choisi.
+    /// Renvoie le nombre de repères écartés parce que trop longs pour le jeu.
+    /// </summary>
     private int Build(Choreography c)
     {
         var skipped = 0;
         this.events.Clear();
         foreach (var t in c.Tracks)
         {
+            if (!c.IsMine(t)) continue;
             foreach (var cue in t.Cues)
             {
                 var line = LineFor(t, cue);
@@ -349,8 +499,12 @@ public sealed class Player
                 if (t.Kind == TrackKind.Echo)
                 {
                     if (cue.Lead > 0 && cue.Time - cue.Lead >= 0)
-                        this.events.Add(new Ev(cue.Time - cue.Lead, EvKind.Local, $"Dans {cue.Lead:0.#} s : {line}"));
-                    this.events.Add(new Ev(cue.Time, EvKind.Local, ">> " + line));
+                        this.events.Add(new Ev(cue.Time - cue.Lead, EvKind.Echo, $"Dans {cue.Lead:0.#} s : {line}", Big: $"Dans {cue.Lead:0.#} s : {line}"));
+                    this.events.Add(new Ev(cue.Time, EvKind.Echo, ">> " + line, Big: line));
+                }
+                else if (t.Kind == TrackKind.Text && t.Manual)
+                {
+                    this.events.Add(new Ev(cue.Time, EvKind.Local, "[À taper] " + line));
                 }
                 else if (TooLong(t, cue))
                 {
@@ -358,12 +512,16 @@ public sealed class Player
                 }
                 else
                 {
+                    // Le ciblage passe juste avant le repère ; le tri est stable, il reste donc devant lui.
+                    if (TargetOf(t, cue) is { Length: > 0 } target) this.events.Add(new Ev(cue.Time, EvKind.Target, target));
                     this.events.Add(EventFor(t, cue, line));
                 }
             }
         }
 
-        this.events.Sort((a, b) => a.Time.CompareTo(b.Time));
+        var ordered = this.events.OrderBy(e => e.Time).ToList();
+        this.events.Clear();
+        this.events.AddRange(ordered);
         return skipped;
     }
 

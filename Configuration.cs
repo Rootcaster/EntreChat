@@ -11,27 +11,29 @@ public class Configuration : IPluginConfiguration
 
     public List<Choreography> Choreographies = [];
     public int Active;
+    /// <summary>Dossiers de la bibliothèque, dans l'ordre choisi. Une chorégraphie y est rangée par son champ Folder.</summary>
+    public List<string> Folders = [];
+    /// <summary>Vrai : la fenêtre de la bibliothèque est ouverte.</summary>
+    public bool LibraryOpen;
 
     /// <summary>Vrai : rien n'est envoyé aux autres, tout s'affiche en écho chez soi.</summary>
     public bool Rehearsal = true;
     /// <summary>Secondes de décompte avant le début.</summary>
     public int Countdown = 3;
-    /// <summary>Mot qui, lu dans le chat, lance la chorégraphie quand on attend le signal.</summary>
-    public string TriggerWord = "~go";
+    /// <summary>Concert (dossier) dont on écoute les signaux dans le chat. Vide : on n'écoute rien.</summary>
+    public string ListenConcert = "";
     /// <summary>Pixels par seconde sur la frise.</summary>
     public float Zoom = 12;
     /// <summary>Secondes minimum entre deux envois : le jeu refuse les messages trop rapprochés.</summary>
     public float SendDelay = 0.3f;
-    /// <summary>Mot qui, lu dans le chat, met la lecture en pause. Le mot de départ la relance.</summary>
-    public string PauseWord = "~pause";
-    /// <summary>Mot qui, lu dans le chat, arrête la lecture.</summary>
-    public string StopWord = "~stop";
     /// <summary>Vrai : les rappels privés s'affichent aussi en grand au milieu de l'écran.</summary>
     public bool BigEcho = true;
     /// <summary>Son joué avec un rappel : 0 = aucun, 1 à 16 = les sons &lt;se.1&gt; à &lt;se.16&gt; du jeu.</summary>
     public int EchoSound;
     /// <summary>Vrai : avec un tempo réglé, les repères s'aimantent sur les temps.</summary>
     public bool SnapBeat = true;
+    /// <summary>Vrai : la fenêtre ne montre que l'essentiel ; les outils avancés apparaissent quand la chorégraphie s'en sert.</summary>
+    public bool SimpleMode = true;
     /// <summary>Vrai : la petite fenêtre de scène est ouverte.</summary>
     public bool StageOpen;
 

@@ -44,6 +44,14 @@ repères, qui se déplacent, se copient et se suppriment ensemble. Ctrl+Z annule
 
 Pour préparer le numéro :
 
+- **Mode simple et onglets** : la fenêtre ne montre que l'essentiel tant que la case « Mode simple »
+  est cochée ; les réglages sont rangés par onglets.
+- **Guide** : un bouton ouvre le lexique du plugin, chaque mot expliqué en une phrase (`/entrechat guide`).
+- **Assistant** : pour découvrir le plugin, un bouton crée une chorégraphie en cinq étapes, avec une
+  explication à chacune (durée, rôles, lignes, sections, exemples de repères).
+- **Bibliothèque** (`/entrechat biblio`) : toutes tes chorégraphies dans une fenêtre, avec une
+  recherche, rangées dans des dossiers aux noms de ton choix (un album, un spectacle, une soirée…).
+  On glisse pour déplacer ou changer l'ordre ; un dossier s'exporte d'un bloc et se recrée à l'import.
 - **Rôles** : un seul metteur en scène crée des rôles aux noms de son choix et range chaque ligne
   dans un rôle. Il partage un seul code ; chaque danseur choisit son rôle et ne joue que ses lignes.
 - **Sections** : des marqueurs nommés sur la règle (Entrée, Refrain, Final… ou un nom personnalisé).
@@ -58,9 +66,11 @@ Autour de la lecture :
 
 - **Mode répétition**, coché par défaut : rien n'est envoyé aux autres, tout s'affiche chez toi
   pour vérifier le minutage. Décoche-le pour jouer en vrai.
-- **Départ sur un mot du chat** (`~go` par défaut) : chaque danseur clique sur « Attendre le
-  signal », et tout le groupe part quand le mot passe dans le chat. `~pause` met tout le monde en
-  pause, `~stop` arrête tout ; les trois mots se changent.
+- **Concert** : un dossier de la bibliothèque sert de concert. Chaque danseur clique sur « Écouter
+  le concert » ; le meneur clique sur « Lancer pour tous » et la chanson démarre chez tout le
+  groupe. Le signal porte le nom du concert et le numéro de la chanson (`~Gala 3`) ; `~Gala pause`,
+  `~Gala go` et `~Gala stop` font le reste. « Vérifier le concert » fait répondre chaque danseur :
+  « OK » s'il a les mêmes chansons dans le même ordre, sinon « PAS OK » avec ce qui cloche.
 - **Fenêtre de scène** (`/entrechat scene`) : le temps en grand, la section en cours et les
   prochains repères, dans une petite fenêtre à garder pendant le spectacle.
 - **Prompteur** : une ligne Texte peut ne rien envoyer et afficher ses textes « à taper » dans la
@@ -68,7 +78,7 @@ Autour de la lecture :
 - **Rappels en grand** : les échos privés peuvent s'afficher au milieu de l'écran, avec un son.
 - **Décompte** avant le départ.
 - **Reprise en cours de route** : « Aller à » place la tête de lecture à un temps précis, pour
-  repartir seul (« Reprendre d'ici ») ou tous ensemble (« Attendre le signal »).
+  repartir seul (« Reprendre d'ici ») ou tous ensemble (« Lancer pour tous » repart de cet endroit).
 - **Reprise après un plantage** : si le jeu ou le plugin s'arrête en plein numéro, la fenêtre
   propose au retour de « Reprendre en rythme », à l'endroit où en est le reste du groupe.
 - **Partage** : un code `CHOR1:…` à coller, un fichier `.chor`, ou un lien qui ouvre l'atelier web
@@ -107,15 +117,15 @@ L'archive à distribuer est `bin/Release/EntreChat/latest.zip`.
 ## Publier une version
 
 ```bash
-./nouvelle-version.sh 0.3.0.0
+./nouvelle-version.sh 0.4.0.0
 ```
 
 Avant de lancer le script, ajoute les nouveautés en tête de [`CHANGELOG.md`](CHANGELOG.md), sous
-un titre `## 0.3.0.0 — date`, et recopie-les dans le champ `Changelog` de `EntreChat.json` : c'est
+un titre `## 0.4.0.0 — date`, et recopie-les dans le champ `Changelog` de `EntreChat.json` : c'est
 ce que Dalamud affiche aux joueurs. L'action GitHub reprend cette section pour la Release.
 
 Le script met le numéro dans le projet et compile. Il reste à pousser le commit et l'étiquette
-`v0.3.0.0` : l'action GitHub crée alors la Release avec `latest.zip`, et le dépôt commun
+`v0.4.0.0` : l'action GitHub crée alors la Release avec `latest.zip`, et le dépôt commun
 [DalamudPlugins](https://github.com/Rootcaster/DalamudPlugins) reprend la nouvelle version tout seul.
 
 Les nouveautés de chaque version sont dans [`CHANGELOG.md`](CHANGELOG.md).

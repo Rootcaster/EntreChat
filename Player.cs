@@ -45,19 +45,28 @@ public sealed class Player
     private int lastCount;
     private bool rehearsal;
     private DateTime lastSend = DateTime.MinValue;
-    private Choreography? armed;
+
+    private DateTime lastCheck = DateTime.MinValue;
 
     public Player(Configuration config) => this.config = config;
 
+    /// <summary>Les signaux et les réponses de vérification partent toujours dans le canal Groupe, sans réglage.</summary>
+    private const string SignalPrefix = "/p";
+
     /// <summary>Appelé pour chaque rappel privé, avec le texte à afficher en grand.</summary>
     public event Action<string>? EchoShown;
+    /// <summary>Le top de départ, à afficher en très grand : c'est le moment de lancer la musique.</summary>
+    public event Action<string>? TopShown;
 
     public bool Playing { get; private set; }
 
     public bool Paused { get; private set; }
 
-    /// <summary>Vrai : on attend le mot de départ dans le chat.</summary>
-    public bool Armed => this.armed != null;
+    /// <summary>Vrai : on écoute les signaux d'un concert dans le chat.</summary>
+    public bool Armed => this.config.ListenConcert.Length > 0;
+
+    /// <summary>Concert écouté, ou vide.</summary>
+    public string Concert => this.config.ListenConcert;
 
     /// <summary>Position de la tête de lecture, en secondes. Elle ne bouge pas pendant le décompte.</summary>
     public double Position => this.basePos + (this.clock.IsRunning && this.countLeft <= 0 ? this.clock.Elapsed.TotalSeconds : 0);
@@ -77,7 +86,6 @@ public sealed class Player
             return;
         }
 
-        this.armed = null;
         this.outbox.Clear();
         this.rehearsal = this.config.Rehearsal;
         this.duration = c.Duration;
@@ -102,19 +110,19 @@ public sealed class Player
         this.Start(c, false);
     }
 
-    /// <summary>Attend le mot de départ. La lecture partira de la tête de lecture, après le décompte.</summary>
-    public void Arm(Choreography c)
+    /// <summary>Écoute les signaux d'un concert : le meneur lancera les chansons pour tout le groupe. Vide : n'écoute plus.</summary>
+    public void Listen(string concert)
     {
-        if (c.NeedsRole)
-        {
-            Print("Choisis d'abord ton rôle dans la fenêtre d'EntreChat (« Je joue »).");
-            return;
-        }
+        this.config.ListenConcert = Library.Clean(concert);
+        this.config.Save();
+    }
 
-        var pos = this.Playing ? 0 : this.basePos;
-        this.Stop();
-        this.basePos = pos;
-        this.armed = c;
+    /// <summary>Envoie un signal de concert dans le chat. On écoute aussi ce concert, pour partir en même temps que les autres.</summary>
+    public void SendSignal(string concert, string signal)
+    {
+        if (concert.Length == 0) return;
+        if (this.config.ListenConcert != concert) this.Listen(concert);
+        this.outbox.Enqueue(new Ev(0, EvKind.Chat, $"{SignalPrefix} {signal}"));
     }
 
     public void TogglePause()
@@ -147,7 +155,6 @@ public sealed class Player
     {
         this.Playing = false;
         this.Paused = false;
-        this.armed = null;
         this.clock.Reset();
         this.basePos = 0;
         this.countLeft = 0;
@@ -216,7 +223,7 @@ public sealed class Player
             var ev = this.events[this.next++];
             if (ev.Kind == EvKind.Local) Print(ev.Line);
             else if (ev.Kind == EvKind.Echo) this.ShowEcho(ev.Line, ev.Big);
-            else if (this.rehearsal) Print("[Répétition] " + ev.Line);
+            else if (this.rehearsal) Print("[Répétition] " + (ev.Kind == EvKind.Target ? (ev.Line == Targets.None ? "(aucune cible)" : $"(cible {ev.Line})") : ev.Line));
             else this.outbox.Enqueue(ev);
         }
 
@@ -231,31 +238,63 @@ public sealed class Player
         }
     }
 
-    /// <summary>Réagit aux mots lus dans le chat : départ, pause et arrêt, pour tout le groupe à la fois.</summary>
+    /// <summary>Réagit aux signaux du concert écouté : lancer une chanson, pause, reprise, arrêt, pour tout le groupe à la fois.</summary>
     public void OnChat(string text)
     {
-        if (this.armed == null && !this.Playing) return;
-        if (Has(text, this.config.StopWord) && (this.Playing || this.armed != null))
+        var concert = this.config.ListenConcert;
+        switch (Signal.Parse(text, concert, out var number, out var pos, out var prints))
         {
-            this.Stop();
-            Print("Arrêt demandé dans le chat.");
-            return;
-        }
+            case SignalKind.Check:
+                // Une réponse par vérification : on ne se laisse pas entraîner à inonder le canal.
+                if ((DateTime.UtcNow - this.lastCheck).TotalSeconds < 5) return;
+                this.lastCheck = DateTime.UtcNow;
+                var songs = this.config.Choreographies.Where(x => x.Folder == concert).ToList();
+                var noRole = Enumerable.Range(0, songs.Count).Where(i => songs[i].NeedsRole).Select(i => i + 1).ToList();
+                var answer = Signal.Compare(concert, prints, songs.Select(Library.Fingerprint).ToList(), noRole, out _);
+                this.outbox.Enqueue(new Ev(0, EvKind.Chat, $"{SignalPrefix} {answer}"));
+                return;
 
-        if (this.Playing && !this.Paused && Has(text, this.config.PauseWord))
-        {
-            this.TogglePause();
-            Print($"Pause demandée dans le chat. « {this.config.TriggerWord.Trim()} » relance la lecture.");
-            return;
-        }
+            case SignalKind.Stop:
+                if (!this.Playing) return;
+                this.Stop();
+                Print("Arrêt demandé par le signal du concert.");
+                return;
 
-        if (!Has(text, this.config.TriggerWord)) return;
-        if (this.armed != null) this.Start(this.armed, true);
-        else if (this.Playing && this.Paused) this.TogglePause();
+            case SignalKind.Pause:
+                if (!this.Playing || this.Paused) return;
+                this.TogglePause();
+                Print($"Pause demandée par le signal du concert. « {Signal.Resume(concert)} » relance la lecture.");
+                return;
+
+            case SignalKind.Resume:
+                if (this.Playing && this.Paused) this.TogglePause();
+                return;
+
+            case SignalKind.Start:
+                var song = Library.Song(this.config, concert, number);
+                if (song == null)
+                {
+                    Print($"Signal reçu, mais le concert « {concert} » n'a pas de chanson n° {number} chez toi.");
+                    return;
+                }
+
+                if (song.NeedsRole)
+                {
+                    Print($"Signal reçu pour « {song.Name} », mais tu n'as pas choisi ton rôle : elle n'est pas lancée.");
+                    return;
+                }
+
+                this.Halt();
+                this.config.Active = this.config.Choreographies.IndexOf(song);
+                this.basePos = pos < song.Duration ? pos : 0;
+                Print($"Concert « {concert} », chanson n° {number} : {song.Name}");
+                this.Start(song, true);
+                return;
+        }
     }
 
     /// <summary>Vrai si une lecture ou une attente est en cours : il faut alors écouter le chat.</summary>
-    public bool Listening => this.Playing || this.armed != null;
+    public bool Listening => this.Armed;
 
     /// <summary>Déclenche un seul repère tout de suite, pour l'essayer.</summary>
     public void Test(Track t, Cue c)
@@ -378,6 +417,9 @@ public sealed class Player
         if (!this.config.RunActive || this.Playing) return false;
         var list = this.config.Choreographies;
         var i = this.config.RunIndex;
+
+        // La bibliothèque a pu changer l'ordre depuis : on retrouve alors la chorégraphie par son nom.
+        if (i < 0 || i >= list.Count || list[i].Name != this.config.RunName) i = list.FindIndex(x => x.Name == this.config.RunName);
         if (i < 0 || i >= list.Count || list[i].Name != this.config.RunName)
         {
             this.ForgetRun();
@@ -430,12 +472,6 @@ public sealed class Player
     public static void Print(string text) =>
         Plugin.ChatGui.Print(new XivChatEntry { Message = "[EntreChat] " + text, Type = XivChatType.Echo });
 
-    private static bool Has(string text, string? word)
-    {
-        word = (word ?? "").Trim();
-        return word.Length > 0 && text.Contains(word, StringComparison.OrdinalIgnoreCase);
-    }
-
     private static Ev EventFor(Track t, Cue c, string line) =>
         t.Kind == TrackKind.Macro && Macros.TryNumber(c.Text, out var number)
             ? new Ev(c.Time, EvKind.Macro, line, Macros.SetOf(t), number)
@@ -451,7 +487,19 @@ public sealed class Player
     private void Announce()
     {
         var mode = this.rehearsal ? " (répétition : rien n'est envoyé aux autres)" : "";
-        Print(this.basePos > 0 ? $"Reprise à {FormatClock(this.basePos)}{mode}." : $"C'est parti !{mode}");
+        if (this.basePos > 0)
+        {
+            Print($"Reprise à {FormatClock(this.basePos)}{mode}.");
+        }
+        else
+        {
+            // Le top de départ : en très grand et avec un son, quel que soit le réglage des rappels,
+            // parce qu'à cet instant on regarde le bouton « play » de la musique, pas le chat.
+            Print($"TOP MUSIQUE ! Lance la musique maintenant.{mode}");
+            PlaySound(this.config.EchoSound > 0 ? this.config.EchoSound : 1);
+            this.TopShown?.Invoke("TOP MUSIQUE");
+        }
+
         this.lastCount = 0;
     }
 

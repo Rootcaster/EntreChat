@@ -41,9 +41,13 @@ public sealed class MainWindow : Window
     private float dragOffset;
     private bool seeking;
     private Vector2? boxStart;
-    private string emoteFilter = "";
+    private string emoteQuery = "";
+    private List<EmoteInfo>? emoteHits;
+    private List<(string, string, string)>? emoteKeys;
+    private int emoteIndex;
     private string newSection = "";
     private string message = "";
+    private string pickerSearch = "";
     private bool messageIsError;
     private int gotoMinutes;
     private int gotoSeconds;
@@ -80,10 +84,9 @@ public sealed class MainWindow : Window
         if (this.selCue != null && !this.selection.Contains(this.selCue)) this.selCue = this.selection.FirstOrDefault();
 
         this.DrawInterrupted();
-        if (this.DrawChoreographyBar(c)) return;
-        ImGui.Separator();
+        if (this.DrawHeader(c)) return;
         this.DrawTransport(c);
-        this.DrawSections(c);
+        if (this.DrawTabs(c)) return;
         ImGui.Spacing();
         this.DrawTimeline(c);
         ImGui.Spacing();
@@ -117,7 +120,7 @@ public sealed class MainWindow : Window
 
     private static uint Col(Vector4 v, float alpha = 1f) => ImGui.GetColorU32(new Vector4(v.X, v.Y, v.Z, v.W * alpha));
 
-    private void Say(string text, bool error)
+    internal void Say(string text, bool error)
     {
         this.message = text;
         this.messageIsError = error;
@@ -255,51 +258,98 @@ public sealed class MainWindow : Window
     // ---------------------------------------------------------------- chorégraphie
 
     /// <summary>Renvoie vrai si la chorégraphie active a changé : le reste de la fenêtre attend la frame suivante.</summary>
-    private bool DrawChoreographyBar(Choreography c)
+    /// <summary>
+    /// En-tête, toujours visible : l'assistant, la bibliothèque, la chorégraphie ouverte et la case « Mode simple ».
+    /// </summary>
+    private bool DrawHeader(Choreography c)
     {
-        var list = this.Config.Choreographies;
-        ImGui.SetNextItemWidth(240);
-        if (ImGui.BeginCombo("##choreo", c.Name))
-        {
-            for (var i = 0; i < list.Count; i++)
-            {
-                if (ImGui.Selectable($"{list[i].Name}##c{i}", i == this.Config.Active))
-                {
-                    this.Player.Stop();
-                    this.Config.Active = i;
-                    this.ClearSelection();
-                }
-            }
+        // L'assistant est le point d'entrée de ceux qui découvrent : un bouton plein, en premier.
+        ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.62f, 0.45f, 0.12f, 1f));
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.74f, 0.55f, 0.16f, 1f));
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.82f, 0.62f, 0.20f, 1f));
+        if (ImGui.Button("Assistant de création")) this.plugin.OpenWizard(c.Folder);
+        ImGui.PopStyleColor(3);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Pour découvrir le plugin : quelques questions simples, une explication à chaque étape,\net une chorégraphie prête à remplir à la fin.");
+        ImGui.SameLine();
+        if (ImGui.Button("Guide")) this.plugin.ToggleGuide();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Le lexique du plugin : chaque mot de cette fenêtre, expliqué en une phrase.");
+        ImGui.SameLine();
+        if (ImGui.Button(this.plugin.LibraryOpen ? "Fermer la bibliothèque" : "Bibliothèque")) this.plugin.ToggleLibrary();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Toutes tes chorégraphies, rangées par dossiers : un album, un spectacle, une soirée…\nOn y cherche, on y range et on y change l'ordre.");
+        ImGui.SameLine();
+        if (this.DrawQuickPicker(c)) return true;
 
-            ImGui.EndCombo();
+        // Calée à droite d'après la largeur réelle du texte : la taille de police change d'un joueur à l'autre.
+        var simpleWidth = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X + ImGui.CalcTextSize("Mode simple").X;
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + 12, ImGui.GetContentRegionMax().X - simpleWidth));
+        ImGui.Checkbox("Mode simple", ref this.Config.SimpleMode);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Coché : la fenêtre ne montre que l'essentiel pour créer et essayer une chorégraphie.\n"
+                             + "Les onglets Rôles, Tempo et sections, et Concert n'apparaissent que si la chorégraphie s'en sert.\n"
+                             + "Décoché : tous les outils sont affichés.");
+
+        if (this.message.Length > 0) ImGui.TextColored(this.messageIsError ? Red : Green, this.message);
+        else if (this.Config.SimpleMode && c.Tracks.All(t => t.Cues.Count == 0))
+            ImGui.TextColored(Gold, "Frise vide : double-clique sur une ligne pour poser un repère, ou laisse-toi guider par l'assistant de création.");
+        return false;
+    }
+
+    /// <summary>Les réglages, rangés par onglets. En mode simple, seuls ceux dont la chorégraphie se sert sont montrés.</summary>
+    private bool DrawTabs(Choreography c)
+    {
+        var simple = this.Config.SimpleMode;
+        var changed = false;
+        if (!ImGui.BeginTabBar("onglets")) return false;
+        if (ImGui.BeginTabItem("Chorégraphie"))
+        {
+            changed = this.DrawFileTab(c);
+            ImGui.EndTabItem();
         }
 
-        ImGui.SameLine();
+        if (ImGui.BeginTabItem("Lecture"))
+        {
+            this.DrawPlayTab(c);
+            ImGui.EndTabItem();
+        }
+
+        if ((!simple || c.Roles.Count > 0) && ImGui.BeginTabItem("Rôles"))
+        {
+            this.DrawRoles(c);
+            ImGui.EndTabItem();
+        }
+
+        if ((!simple || c.Markers.Count > 0 || c.Bpm > 0) && ImGui.BeginTabItem("Tempo et sections"))
+        {
+            this.DrawSections(c);
+            ImGui.EndTabItem();
+        }
+
+        if ((!simple || c.Folder.Length > 0 || this.Player.Armed) && ImGui.BeginTabItem("Concert"))
+        {
+            this.DrawConcert(c);
+            ImGui.EndTabItem();
+        }
+
+        ImGui.EndTabBar();
+        return changed;
+    }
+
+    /// <summary>Onglet « Chorégraphie » : son nom, sa durée, et ce qu'on fait d'elle (nouvelle, copie, partage, suppression).</summary>
+    private bool DrawFileTab(Choreography c)
+    {
+        var list = this.Config.Choreographies;
         if (ImGui.Button("Nouvelle"))
         {
-            this.Player.Stop();
-            list.Add(new Choreography
-            {
-                Tracks =
-                [
-                    new Track { Name = "Paroles", Kind = TrackKind.Text },
-                    new Track { Name = "Emotes", Kind = TrackKind.Emote },
-                    new Track { Name = "Rappels", Kind = TrackKind.Echo },
-                ],
-            });
-            this.Config.Active = list.Count - 1;
-            this.ClearSelection();
+            this.NewChoreography(c.Folder);
             return true;
         }
 
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Crée tout de suite une chorégraphie vide, avec trois lignes.");
         ImGui.SameLine();
         if (ImGui.Button("Dupliquer"))
         {
-            var copy = c.Clone();
-            copy.Name += " (copie)";
-            list.Add(copy);
-            this.Config.Active = list.Count - 1;
-            this.ClearSelection();
+            this.Duplicate(c);
             return true;
         }
 
@@ -327,9 +377,7 @@ public sealed class MainWindow : Window
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Maintiens Ctrl pour supprimer cette chorégraphie.");
         if (delete)
         {
-            this.Player.Stop();
-            list.Remove(c);
-            this.ClearSelection();
+            this.Remove(c);
             return true;
         }
 
@@ -352,15 +400,154 @@ public sealed class MainWindow : Window
             foreach (var m in c.Markers) m.Time = Math.Min(m.Time, c.Duration);
         }
 
-        if (this.message.Length > 0)
-        {
-            ImGui.SameLine();
-            ImGui.TextColored(this.messageIsError ? Red : Green, this.message);
-        }
-
-        this.DrawRoles(c);
         return false;
     }
+
+    /// <summary>Liste rapide : les chorégraphies groupées par dossier, avec une recherche, et les flèches précédente / suivante du dossier.</summary>
+    private bool DrawQuickPicker(Choreography c)
+    {
+        var config = this.Config;
+        var list = config.Choreographies;
+        Choreography? pick = null;
+        var previous = Library.Neighbour(config, c, -1);
+        var next = Library.Neighbour(config, c, 1);
+        ImGui.BeginDisabled(previous == null);
+        if (ImGui.ArrowButton("##precedente", ImGuiDir.Left)) pick = previous;
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(previous == null ? "Première du dossier." : $"Précédente du dossier : {previous.Name}");
+        ImGui.SameLine(0, 2);
+        ImGui.SetNextItemWidth(230);
+        var preview = c.Folder.Length > 0 ? $"{c.Folder} / {c.Name}" : c.Name;
+        if (ImGui.BeginCombo("##choreo", preview, ImGuiComboFlags.HeightLarge))
+        {
+            if (ImGui.IsWindowAppearing())
+            {
+                this.pickerSearch = "";
+                ImGui.SetKeyboardFocusHere();
+            }
+
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##chercher", "Rechercher…", ref this.pickerSearch, 60);
+            var filter = this.pickerSearch.Trim();
+            var folders = new List<string> { "" };
+            folders.AddRange(config.Folders);
+            foreach (var folder in folders)
+            {
+                var items = list.Where(x => x.Folder == folder && (filter.Length == 0 || x.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase))).ToList();
+                if (items.Count == 0) continue;
+                if (config.Folders.Count > 0) ImGui.TextColored(Gold, Library.Label(folder));
+                foreach (var x in items)
+                {
+                    var label = folder.Length > 0 ? $"{items.IndexOf(x) + 1}. " : "";
+                    if (filter.Length > 0 && folder.Length > 0) label = $"{Library.NumberOf(config, x)}. ";
+                    if (ImGui.Selectable($"  {label}{(x.Name.Length > 0 ? x.Name : "(sans nom)")}##c{list.IndexOf(x)}", ReferenceEquals(x, c))) pick = x;
+                }
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine(0, 2);
+        ImGui.BeginDisabled(next == null);
+        if (ImGui.ArrowButton("##suivante", ImGuiDir.Right)) pick = next;
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip(next == null ? "Dernière du dossier." : $"Suivante du dossier : {next.Name}");
+        if (pick == null || ReferenceEquals(pick, c)) return false;
+        this.Activate(pick);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- actions partagées avec la bibliothèque
+
+    /// <summary>Ouvre une chorégraphie dans la frise.</summary>
+    internal void Activate(Choreography c)
+    {
+        var i = this.Config.Choreographies.IndexOf(c);
+        if (i < 0 || i == this.Config.Active) return;
+        this.Player.Stop();
+        this.Config.Active = i;
+        this.ClearSelection();
+        this.Say("", false);
+    }
+
+    /// <summary>Crée une chorégraphie vide dans un dossier, à la suite des autres, et l'ouvre.</summary>
+    internal void NewChoreography(string folder)
+    {
+        var created = new Choreography
+        {
+            Tracks =
+            [
+                new Track { Name = "Paroles", Kind = TrackKind.Text },
+                new Track { Name = "Emotes", Kind = TrackKind.Emote },
+                new Track { Name = "Rappels", Kind = TrackKind.Echo },
+            ],
+        };
+        this.Config.Choreographies.Add(created);
+        Library.MoveTo(this.Config, created, folder);
+        this.Activate(created);
+    }
+
+    /// <summary>Ajoute une chorégraphie toute faite (celle de l'assistant) dans un dossier, et l'ouvre.</summary>
+    internal void Add(Choreography created, string folder)
+    {
+        this.Config.Choreographies.Add(created);
+        Library.MoveTo(this.Config, created, folder);
+        this.Activate(created);
+        this.Say("Chorégraphie créée. Double-clique sur une ligne pour poser un repère, puis « Lancer » pour l'essayer.", false);
+    }
+
+    /// <summary>Copie une chorégraphie juste après l'original, dans le même dossier, et ouvre la copie.</summary>
+    internal void Duplicate(Choreography c)
+    {
+        var list = this.Config.Choreographies;
+        var copy = c.Clone();
+        copy.Name += " (copie)";
+        Library.Keep(this.Config, () => list.Insert(list.IndexOf(c) + 1, copy));
+        this.Activate(copy);
+    }
+
+    internal void Remove(Choreography c)
+    {
+        var list = this.Config.Choreographies;
+        if (!list.Contains(c)) return;
+        if (ReferenceEquals(c, this.Config.ActiveChoreography))
+        {
+            this.Player.Stop();
+            this.ClearSelection();
+            var at = list.IndexOf(c);
+            list.Remove(c);
+            this.Config.Active = Math.Clamp(at - 1, 0, Math.Max(0, list.Count - 1));
+        }
+        else
+        {
+            Library.Keep(this.Config, () => list.Remove(c));
+        }
+    }
+
+    /// <summary>Importe le code ou le lien du presse-papiers. Renvoie vrai si une chorégraphie a été ajoutée.</summary>
+    internal bool ImportClipboard()
+    {
+        // Un code, un lien, ou plusieurs codes à la suite (un par ligne, comme dans un fichier).
+        var text = ImGui.GetClipboardText() ?? "";
+        var found = ShareCode.DecodeFile(text, out var errors);
+        if (found.Count == 0)
+        {
+            ShareCode.TryDecode(text, out _, out var error);
+            this.Say(error, true);
+            return false;
+        }
+
+        this.Config.Choreographies.AddRange(found);
+        Library.Sync(this.Config);
+        this.Activate(found[0]);
+        var first = found[0];
+        if (found.Count > 1) this.Say($"{found.Count} chorégraphies importées{(errors > 0 ? $", {errors} ligne(s) illisible(s)" : "")}.", errors > 0);
+        else this.Say(first.Folder.Length > 0 ? $"« {first.Name} » importée dans le dossier « {first.Folder} »." : $"« {first.Name} » importée.", false);
+        return true;
+    }
+
+    internal void ImportFile() =>
+        this.plugin.FileDialogs.OpenFileDialog("Importer un fichier de chorégraphies", "Chorégraphie EntreChat{.chor,.txt}", this.ReadFile);
 
     private bool DrawSharePopup(Choreography c)
     {
@@ -387,40 +574,25 @@ public sealed class MainWindow : Window
                 (ok, path) => this.WriteFile(ok, path, [c]));
         }
 
-        if (ImGui.Selectable("Exporter toutes les chorégraphies…"))
-        {
-            this.plugin.FileDialogs.SaveFileDialog("Exporter toutes les chorégraphies", "Chorégraphies EntreChat{.chor}", "mes-choregraphies", ".chor",
-                (ok, path) => this.WriteFile(ok, path, list.ToArray()));
-        }
+        if (ImGui.Selectable("Exporter au choix…")) this.plugin.AskExport();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ouvre la bibliothèque pour cocher ce que tu exportes : des dossiers entiers, certains titres, ou tout.");
 
         ImGui.Separator();
         ImGui.TextColored(Soft, "Recevoir");
         if (ImGui.Selectable("Importer le code ou le lien copié"))
         {
-            if (ShareCode.TryDecode(ImGui.GetClipboardText(), out var imported, out var error))
-            {
-                this.Player.Stop();
-                list.Add(imported);
-                this.Config.Active = list.Count - 1;
-                this.ClearSelection();
-                this.Say($"« {imported.Name} » importée.", false);
-                changed = true;
-            }
-            else
-            {
-                this.Say(error, true);
-            }
+            changed = this.ImportClipboard();
         }
 
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Lit le code CHOR1:… ou le lien de l'atelier qui se trouve dans le presse-papiers.");
         if (ImGui.Selectable("Importer un fichier…"))
-            this.plugin.FileDialogs.OpenFileDialog("Importer un fichier de chorégraphies", "Chorégraphie EntreChat{.chor,.txt}", this.ReadFile);
+            this.ImportFile();
 
         ImGui.EndPopup();
         return changed;
     }
 
-    private void WriteFile(bool ok, string path, Choreography[] items)
+    internal void WriteFile(bool ok, string path, Choreography[] items)
     {
         if (!ok || string.IsNullOrWhiteSpace(path)) return;
         try
@@ -453,10 +625,9 @@ public sealed class MainWindow : Window
                 return;
             }
 
-            this.Player.Stop();
             this.Config.Choreographies.AddRange(found);
-            this.Config.Active = this.Config.Choreographies.Count - 1;
-            this.ClearSelection();
+            Library.Sync(this.Config);
+            this.Activate(found[0]);
             this.Say($"{found.Count} chorégraphie(s) importée(s){(errors > 0 ? $", {errors} ligne(s) illisible(s)" : "")}.", errors > 0);
         }
         catch (Exception e)
@@ -555,45 +726,12 @@ public sealed class MainWindow : Window
         if (ImGui.Button("Stop")) player.Stop();
 
         ImGui.SameLine();
-        var word = this.Config.TriggerWord.Trim();
-        ImGui.BeginDisabled(player.Playing || word.Length == 0 || c.NeedsRole);
-        if (player.Armed)
-        {
-            if (ImGui.Button("Annuler l'attente")) player.Stop();
-        }
-        else if (ImGui.Button("Attendre le signal"))
-        {
-            player.Arm(c);
-        }
-
-        ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("La chorégraphie démarre dès que le mot de départ passe dans le chat,\nécrit par toi ou par quelqu'un d'autre. Tout le groupe part ainsi en même temps.\nSi la tête de lecture est placée plus loin, tout le monde repart de cet endroit.");
-
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(80);
-        ImGui.InputTextWithHint("Mot de départ", "~go", ref this.Config.TriggerWord, 30);
-
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(80);
-        if (ImGui.InputInt("Décompte (s)", ref this.Config.Countdown)) this.Config.Countdown = Math.Clamp(this.Config.Countdown, 0, 30);
-
-        ImGui.SameLine();
-        if (ImGui.Button("Réglages…")) ImGui.OpenPopup("reglages");
-        this.DrawSettingsPopup();
-
-        ImGui.SameLine();
-        if (ImGui.Button(this.plugin.StageOpen ? "Fermer la scène" : "Fenêtre de scène")) this.plugin.ToggleStage();
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Une petite fenêtre pour le spectacle : le temps, la section en cours et les prochains repères.\nElle sert aussi de prompteur. Commande : /entrechat scene");
-
         ImGui.TextColored(player.Playing && !player.Paused ? Green : Soft, $"{FormatTime(player.Position)} / {FormatTime(c.Duration)}");
         ImGui.SameLine();
-        if (player.Armed) ImGui.TextColored(Gold, $"En attente de « {word} »…");
-        else if (player.Playing && player.CountdownLeft > 0) ImGui.TextColored(Gold, $"Décompte : {Math.Ceiling(player.CountdownLeft):0}");
+        if (player.Playing && player.CountdownLeft > 0) ImGui.TextColored(Gold, $"Décompte : {Math.Ceiling(player.CountdownLeft):0}");
         else ImGui.TextUnformatted(" ");
 
-        ImGui.SameLine(260);
+        ImGui.SameLine(390);
         ImGui.Checkbox("Répétition", ref this.Config.Rehearsal);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Coché : rien n'est envoyé. Les textes et les emotes s'affichent chez toi seulement,\npour vérifier le minutage. Décoché : tout part réellement dans le jeu.");
@@ -601,21 +739,86 @@ public sealed class MainWindow : Window
         if (this.Config.Rehearsal) ImGui.TextColored(Soft, "rien n'est envoyé aux autres");
         else ImGui.TextColored(Red, "EN DIRECT : textes et emotes partent dans le jeu");
 
-        ImGui.SameLine(ImGui.GetWindowWidth() - 190);
+        ImGui.SameLine();
+        ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX() + 12, ImGui.GetContentRegionMax().X - 120 - ImGui.GetStyle().ItemInnerSpacing.X - ImGui.CalcTextSize("Zoom").X));
         ImGui.SetNextItemWidth(120);
         ImGui.SliderFloat("Zoom", ref this.Config.Zoom, 2, 60, "%.0f px/s");
+    }
+
+    /// <summary>
+    /// Concert : le dossier de la chorégraphie. Le meneur lance une chanson par son numéro, et elle démarre chez tous ceux qui écoutent ce concert.
+    /// </summary>
+    private void DrawConcert(Choreography c)
+    {
+        var player = this.Player;
+        var concert = c.Folder;
+        if (concert.Length == 0)
+        {
+            ImGui.TextColored(Soft, "Concert : aucun. Range cette chorégraphie dans un dossier de la bibliothèque pour la lancer à plusieurs.");
+            if (player.Armed)
+            {
+                ImGui.SameLine();
+                if (ImGui.SmallButton($"Ne plus écouter « {player.Concert} »")) player.Listen("");
+            }
+
+            return;
+        }
+
+        var number = Library.NumberOf(this.Config, c);
+        var listening = player.Concert == concert;
+        ImGui.TextColored(Gold, $"Concert « {concert} » · chanson n° {number}");
+        ImGui.SameLine();
+        if (ImGui.Button(listening ? "Ne plus écouter" : "Écouter le concert")) player.Listen(listening ? "" : concert);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip($"À l'écoute, tu suis les signaux de ce concert lus dans le canal Groupe :\n« {Signal.Start(concert, number)} » lance la chanson n° {number}, « {Signal.Pause(concert)} », « {Signal.Resume(concert)} » et « {Signal.Stop(concert)} » font le reste.\n"
+                             + "Le numéro est la place de la chanson dans le dossier : tout le groupe doit avoir le même dossier, dans le même ordre.\n"
+                             + "L'écoute continue d'une chanson à l'autre, jusqu'à ce que tu l'arrêtes."
+                             + (player.Armed && !listening ? $"\nTu écoutes en ce moment « {player.Concert} »." : ""));
+
+        ImGui.SameLine();
+        var start = Signal.Start(concert, number, player.Playing ? 0 : player.Position);
+        ImGui.BeginDisabled(c.NeedsRole);
+        if (ImGui.Button("Lancer pour tous")) player.SendSignal(concert, start);
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip($"Pour le meneur : écrit « {start} » dans le canal Groupe.\nLa chanson démarre, après le décompte, chez tous ceux qui écoutent ce concert, toi compris."
+                             + "\nSi ta tête de lecture est placée plus loin, tout le monde repart de cet endroit.");
+        ImGui.SameLine();
+        if (player.Playing && player.Paused)
+        {
+            if (ImGui.Button("Reprise pour tous")) player.SendSignal(concert, Signal.Resume(concert));
+        }
+        else
+        {
+            ImGui.BeginDisabled(!player.Playing);
+            if (ImGui.Button("Pause pour tous")) player.SendSignal(concert, Signal.Pause(concert));
+            ImGui.EndDisabled();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.Button("Stop pour tous")) player.SendSignal(concert, Signal.Stop(concert));
+
+        // Deuxième ligne : la vérification et le canal, pour ne pas déborder d'une fenêtre étroite.
+        if (ImGui.Button("Vérifier le concert")) player.SendSignal(concert, Signal.Check(concert, Library.Fingerprints(this.Config, concert)));
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Pour le meneur, avant de commencer : envoie au groupe l'empreinte de chaque chanson du concert.\n"
+                             + "Chaque danseur à l'écoute répond tout seul en Groupe :\n"
+                             + $"« {concert} : OK » s'il a les mêmes chansons dans le même ordre, sinon « PAS OK » avec ce qui cloche\n"
+                             + "(chanson différente, manquante, en trop, ou rôle pas encore choisi).\n"
+                             + "Qui ne répond pas n'écoute pas le concert.");
+        ImGui.SameLine();
+        ImGui.TextColored(Soft, "Les signaux passent par le canal Groupe.");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Signaux et réponses de vérification partent toujours en Groupe, et seuls ceux lus en Groupe comptent.\nIl faut donc être dans le même groupe. Ce sont de vrais messages, même en mode répétition.");
+        if (listening) ImGui.TextColored(Green, $"À l'écoute : « {Signal.Mark}{concert} » suivi du numéro de la chanson la lance chez toi.");
+        else if (player.Armed) ImGui.TextColored(Soft, $"Tu écoutes un autre concert : « {player.Concert} ».");
     }
 
     private void DrawSettingsPopup()
     {
         if (!ImGui.BeginPopup("reglages")) return;
-        ImGui.TextColored(Soft, "Mots lus dans le chat, pour tout le groupe à la fois");
-        ImGui.SetNextItemWidth(100);
-        ImGui.InputTextWithHint("Mot de pause", "~pause", ref this.Config.PauseWord, 30);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Met la lecture en pause chez tous ceux qui le lisent. Le mot de départ la relance.\nLaisse vide pour ne pas l'utiliser.");
-        ImGui.SetNextItemWidth(100);
-        ImGui.InputTextWithHint("Mot d'arrêt", "~stop", ref this.Config.StopWord, 30);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Arrête la lecture chez tous ceux qui le lisent. Laisse vide pour ne pas l'utiliser.");
+        ImGui.TextColored(Soft, "Signaux de concert");
+        ImGui.TextUnformatted("Le signal porte le nom du concert (le dossier) et le numéro de la chanson.");
+        ImGui.TextUnformatted("Tout se passe sur la ligne « Concert », sous les boutons de lecture.");
 
         ImGui.Separator();
         ImGui.TextColored(Soft, "Rappels privés");
@@ -640,9 +843,22 @@ public sealed class MainWindow : Window
 
     // ---------------------------------------------------------------- sections, tempo
 
-    private void DrawSections(Choreography c)
+    /// <summary>Onglet « Lecture » : le décompte, la reprise à un temps précis, la fenêtre de scène et les réglages.</summary>
+    private void DrawPlayTab(Choreography c)
     {
         var player = this.Player;
+        ImGui.SetNextItemWidth(80);
+        if (ImGui.InputInt("Décompte (s)", ref this.Config.Countdown)) this.Config.Countdown = Math.Clamp(this.Config.Countdown, 0, 30);
+
+        ImGui.SameLine();
+        if (ImGui.Button("Réglages…")) ImGui.OpenPopup("reglages");
+        this.DrawSettingsPopup();
+
+        ImGui.SameLine();
+        if (ImGui.Button(this.plugin.StageOpen ? "Fermer la scène" : "Fenêtre de scène")) this.plugin.ToggleStage();
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Une petite fenêtre pour le spectacle : le temps, la section en cours et les prochains repères.\nElle sert aussi de prompteur. Commande : /entrechat scene");
+
         ImGui.TextUnformatted("Aller à");
         ImGui.SameLine();
         ImGui.SetNextItemWidth(90);
@@ -658,10 +874,13 @@ public sealed class MainWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Place la tête de lecture à ce temps. Ensuite : « Reprendre d'ici » pour repartir seul,\nou « Attendre le signal » pour que tout le groupe reparte de là.");
+            ImGui.SetTooltip("Place la tête de lecture à ce temps. Ensuite : « Reprendre d'ici » pour repartir seul,\nou « Lancer pour tous » (onglet Concert) pour que tout le groupe reparte de là.");
+    }
 
+    private void DrawSections(Choreography c)
+    {
+        var player = this.Player;
         // Tempo : une grille de temps sur la frise, sur laquelle les repères s'aimantent.
-        ImGui.SameLine(0, 24);
         ImGui.SetNextItemWidth(70);
         ImGui.InputFloat("BPM", ref c.Bpm, 0, 0, "%.1f");
 
@@ -1071,8 +1290,12 @@ public sealed class MainWindow : Window
                 ImGui.EndCombo();
             }
 
-            ImGui.SameLine();
-            ImGui.Checkbox("Prompteur", ref t.Manual);
+            if (!this.Config.SimpleMode || t.Manual)
+            {
+                ImGui.SameLine();
+                ImGui.Checkbox("Prompteur", ref t.Manual);
+            }
+
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("Coché : ces textes ne sont pas envoyés. Ils s'affichent dans la fenêtre de scène\nau bon moment, pour que tu les tapes toi-même dans le chat.");
         }
@@ -1092,8 +1315,12 @@ public sealed class MainWindow : Window
         }
         else if (t.Kind == TrackKind.Emote)
         {
-            ImGui.SameLine();
-            ImGui.Checkbox("Sans phrase dans le journal", ref t.Silent);
+            if (!this.Config.SimpleMode || t.Silent)
+            {
+                ImGui.SameLine();
+                ImGui.Checkbox("Sans phrase dans le journal", ref t.Silent);
+            }
+
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Joue l'animation sans écrire « X danse. » dans le chat (ajoute « motion » à la commande).");
         }
 
@@ -1199,7 +1426,7 @@ public sealed class MainWindow : Window
             case TrackKind.Text:
                 var hint = Channels.All[t.Channel].Prefix.Length == 0 ? "Commande complète, par exemple : /gpose" : $"Texte {(t.Manual ? "à taper" : "envoyé")} en {Channels.All[t.Channel].Label}";
                 this.DrawTextField("##ctext", hint, ref cue.Text, ChatLimits.MaxBytes);
-                if (!t.Manual) this.DrawTargetField(c, cue, "avant d'envoyer le texte. Dans le texte, <t> s'écrit alors comme son nom.");
+                if (!t.Manual && (!this.Config.SimpleMode || cue.Target.Length > 0)) this.DrawTargetField(c, cue, "avant d'envoyer le texte. Dans le texte, <t> s'écrit alors comme son nom.");
                 break;
 
             case TrackKind.Macro:
@@ -1240,8 +1467,8 @@ public sealed class MainWindow : Window
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Sélectionner la suite")) this.SelectWhere(c, q => q.Time >= cue.Time);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Sélectionne ce repère et tous ceux qui viennent après, sur toutes les lignes :\npratique pour tout décaler après un changement.");
+        if (!this.Config.SimpleMode && ImGui.Button("Sélectionner la suite")) this.SelectWhere(c, q => q.Time >= cue.Time);
+        if (!this.Config.SimpleMode && ImGui.IsItemHovered()) ImGui.SetTooltip("Sélectionne ce repère et tous ceux qui viennent après, sur toutes les lignes :\npratique pour tout décaler après un changement.");
 
         ImGui.SameLine();
         if (line.Length == 0) ImGui.TextColored(Red, t.Kind == TrackKind.Text && cue.Text.Trim().Length > 0 ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.");
@@ -1305,45 +1532,96 @@ public sealed class MainWindow : Window
         ImGui.TextColored(Soft, "Le jeu ne joue qu'une macro à la fois : en lancer une interrompt celle qui tourne encore.");
     }
 
+    /// <summary>Texte de recherche : minuscules, sans accents, sans la barre du début.</summary>
+    private static string Plain(string text)
+    {
+        var chars = text.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD)
+            .Where(ch => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark);
+        return new string(chars.ToArray()).TrimStart('/').Trim();
+    }
+
+    /// <summary>
+    /// Les emotes qui répondent à ce qui est tapé : toutes si le champ est vide, une seule si la commande est écrite en entier,
+    /// sinon celles qui commencent par le texte, puis celles qui le contiennent. Même règle que l'atelier web.
+    /// </summary>
+    private List<EmoteInfo> EmoteMatches(string text)
+    {
+        if (text == this.emoteQuery && this.emoteHits != null) return this.emoteHits;
+        this.emoteQuery = text;
+        var emotes = this.plugin.Emotes;
+        this.emoteKeys ??= emotes.Select(e => (Plain(e.Command), Plain(e.Alias), Plain(e.Name))).ToList();
+        var keys = this.emoteKeys;
+        var k = Plain(text);
+        if (k.EndsWith(" motion", StringComparison.Ordinal)) k = k[..^7].Trim();
+        if (k.Length == 0) return this.emoteHits = emotes.ToList();
+        var all = Enumerable.Range(0, Math.Min(emotes.Count, keys.Count)).ToList();
+        var exact = all.Where(i => keys[i].Item1 == k || (keys[i].Item2.Length > 0 && keys[i].Item2 == k)).ToList();
+        if (exact.Count > 0) return this.emoteHits = exact.Select(i => emotes[i]).ToList();
+        var starts = all.Where(i => keys[i].Item1.StartsWith(k, StringComparison.Ordinal) || keys[i].Item2.StartsWith(k, StringComparison.Ordinal) || keys[i].Item3.StartsWith(k, StringComparison.Ordinal)).ToList();
+        var contains = all.Where(i => !starts.Contains(i) && (keys[i].Item1.Contains(k, StringComparison.Ordinal) || keys[i].Item2.Contains(k, StringComparison.Ordinal) || keys[i].Item3.Contains(k, StringComparison.Ordinal)));
+        return this.emoteHits = starts.Concat(contains).Select(i => emotes[i]).ToList();
+    }
+
     private void DrawEmotePicker(Choreography c, Cue cue)
     {
-        var emotes = this.plugin.Emotes;
-        var current = this.plugin.FindEmote(cue.Text);
-        var preview = current?.Name ?? (cue.Text.Length > 0 ? cue.Text : "Choisir une emote…");
+        // Un seul champ : on tape la commande ou le nom, et la liste dessous se resserre à chaque lettre.
         ImGui.SetNextItemWidth(260);
-        if (ImGui.BeginCombo("##emote", preview, ImGuiComboFlags.HeightLarge))
+        var enter = ImGui.InputTextWithHint("Commande", "/dance", ref cue.Text, 60, ImGuiInputTextFlags.EnterReturnsTrue);
+        var active = ImGui.IsItemActive();
+        var edited = ImGui.IsItemEdited();
+        var below = new Vector2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2);
+        if (ImGui.IsItemHovered() && !active) ImGui.SetTooltip("Tape les premières lettres de la commande ou du nom de l'emote :\nla liste se resserre à chaque lettre. Flèches et Entrée pour choisir.");
+        var hits = this.EmoteMatches(cue.Text);
+        if (ImGui.IsItemActivated() || edited)
         {
-            ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##efilter", "Chercher…", ref this.emoteFilter, 40);
-            var filter = this.emoteFilter.Trim();
-            foreach (var e in emotes)
-            {
-                if (filter.Length > 0
-                    && !e.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-                    && !e.Command.Contains(filter, StringComparison.OrdinalIgnoreCase)
-                    && !e.Alias.Contains(filter, StringComparison.CurrentCultureIgnoreCase)) continue;
-                if (!ImGui.Selectable($"{e.Name}   {e.Command}", e == current)) continue;
-                cue.Text = e.Command;
-
-                // La durée de l'animation est lue dans les données du jeu : le bloc prend sa largeur tout seul.
-                var found = this.plugin.EmoteDuration(e);
-                if (found > 0) cue.Length = Math.Min(found, c.Duration);
-            }
-
-            ImGui.EndCombo();
+            this.emoteIndex = 0;
+            ImGui.OpenPopup("emotes");
         }
 
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(180);
-        ImGui.InputTextWithHint("Commande", "/dance", ref cue.Text, 60);
+        if (active && hits.Count > 0)
+        {
+            if (ImGui.IsKeyPressed(ImGuiKey.DownArrow)) this.emoteIndex = (this.emoteIndex + 1) % hits.Count;
+            if (ImGui.IsKeyPressed(ImGuiKey.UpArrow)) this.emoteIndex = (this.emoteIndex + hits.Count - 1) % hits.Count;
+        }
 
+        this.emoteIndex = Math.Clamp(this.emoteIndex, 0, Math.Max(0, hits.Count - 1));
+        EmoteInfo? picked = enter && hits.Count > 0 ? hits[this.emoteIndex] : null;
+        ImGui.SetNextWindowPos(below);
+        ImGui.SetNextWindowSizeConstraints(new Vector2(260, 0), new Vector2(520, 280));
+        if (ImGui.BeginPopup("emotes", ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing))
+        {
+            // Les durées sont lues dans les données du jeu : on ne les charge que pour une liste déjà resserrée.
+            var showLength = hits.Count <= 40;
+            for (var i = 0; i < hits.Count; i++)
+            {
+                var e = hits[i];
+                var length = showLength ? this.plugin.EmoteDuration(e) : Math.Max(0, e.Duration);
+                var label = length > 0 ? $"{e.Command}   {e.Name}   {length:0.#} s{(e.Loop ? " · boucle" : "")}" : $"{e.Command}   {e.Name}";
+                if (ImGui.Selectable($"{label}##e{i}", i == this.emoteIndex)) picked = e;
+                if (i == this.emoteIndex && active && (ImGui.IsKeyPressed(ImGuiKey.DownArrow) || ImGui.IsKeyPressed(ImGuiKey.UpArrow))) ImGui.SetScrollHereY();
+            }
+
+            if (hits.Count == 0 || picked != null || enter || (!active && !ImGui.IsWindowFocused())) ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
+
+        if (picked != null)
+        {
+            cue.Text = picked.Command;
+
+            // La durée de l'animation est lue dans les données du jeu : le bloc prend sa largeur tout seul.
+            var found = this.plugin.EmoteDuration(picked);
+            if (found > 0) cue.Length = Math.Min(found, c.Duration);
+        }
+
+        var current = this.plugin.FindEmote(cue.Text);
         if (current != null)
         {
             var d = this.plugin.EmoteDuration(current);
             if (d > 0)
             {
                 ImGui.SameLine();
-                ImGui.TextColored(Soft, current.Loop ? $"En boucle, un cycle : {d:0.#} s" : $"Animation : {d:0.#} s");
+                ImGui.TextColored(Soft, current.Loop ? $"{current.Name} · en boucle, un cycle : {d:0.#} s" : $"{current.Name} · animation : {d:0.#} s");
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip(current.Loop
                         ? "Cette emote tourne en boucle jusqu'à ce que tu bouges ou en lances une autre.\nLa durée est celle d'un cycle, lue dans les données du jeu."
@@ -1356,7 +1634,7 @@ public sealed class MainWindow : Window
             }
         }
 
-        this.DrawTargetField(c, cue, "avant de lancer l'emote, pour qu'elle lui soit adressée.");
+        if (!this.Config.SimpleMode || cue.Target.Length > 0) this.DrawTargetField(c, cue, "avant de lancer l'emote, pour qu'elle lui soit adressée.");
     }
 
     /// <summary>Choix de la cible d'un repère : ne pas y toucher, n'avoir aucune cible, ou viser un personnage.</summary>

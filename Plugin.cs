@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Dalamud.Game.Chat;
 using Dalamud.Game.Command;
+using Dalamud.Game.Text;
 using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Windowing;
 using Dalamud.IoC;
@@ -45,6 +46,9 @@ public sealed class Plugin : IDalamudPlugin
     private readonly MainWindow mainWindow;
     private readonly StageWindow stageWindow;
     private readonly EchoOverlay overlay;
+    private readonly LibraryWindow libraryWindow;
+    private readonly WizardWindow wizardWindow;
+    private readonly GuideWindow guideWindow;
     private List<EmoteInfo>? emotes;
 
     public Configuration Config { get; }
@@ -60,9 +64,8 @@ public sealed class Plugin : IDalamudPlugin
         this.Config.Choreographies.RemoveAll(c => c == null);
         if (this.Config.Choreographies.Count == 0) this.Config.Choreographies.Add(Samples.Create());
         foreach (var c in this.Config.Choreographies) c.Clamp();
-        this.Config.TriggerWord ??= "";
-        this.Config.PauseWord ??= "";
-        this.Config.StopWord ??= "";
+        Library.Sync(this.Config);
+        this.Config.ListenConcert = Library.Clean(this.Config.ListenConcert);
         this.Config.Zoom = Math.Clamp(this.Config.Zoom, 2, 60);
         this.Config.EchoSound = Math.Clamp(this.Config.EchoSound, 0, 16);
         this.Player = new Player(this.Config);
@@ -70,15 +73,22 @@ public sealed class Plugin : IDalamudPlugin
         this.mainWindow = new MainWindow(this);
         this.stageWindow = new StageWindow(this) { IsOpen = this.Config.StageOpen };
         this.overlay = new EchoOverlay();
+        this.libraryWindow = new LibraryWindow(this) { IsOpen = this.Config.LibraryOpen };
         this.windows.AddWindow(this.mainWindow);
         this.windows.AddWindow(this.stageWindow);
         this.windows.AddWindow(this.overlay);
+        this.windows.AddWindow(this.libraryWindow);
+        this.wizardWindow = new WizardWindow(this);
+        this.windows.AddWindow(this.wizardWindow);
+        this.guideWindow = new GuideWindow(this);
+        this.windows.AddWindow(this.guideWindow);
         this.Player.EchoShown += this.overlay.Show;
+        this.Player.TopShown += this.overlay.ShowTop;
 
         // Une lecture était en cours au dernier arrêt (plantage du jeu ou du plugin) : on rouvre la fenêtre pour proposer la reprise.
         if (this.Player.TryGetInterrupted(out _, out _, out _)) this.mainWindow.IsOpen = true;
 
-        var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie. « /entrechat scene » ouvre la petite fenêtre de scène." };
+        var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie. « /entrechat scene » ouvre la petite fenêtre de scène, « /entrechat biblio » la bibliothèque, « /entrechat guide » le lexique, « /entrechat assistant » l'assistant de création." };
         CommandManager.AddHandler(Command, info);
         CommandManager.AddHandler(CommandShort, info);
 
@@ -167,11 +177,30 @@ public sealed class Plugin : IDalamudPlugin
 
     public bool StageOpen => this.stageWindow.IsOpen;
 
+    public void ToggleLibrary()
+    {
+        this.libraryWindow.IsOpen = !this.libraryWindow.IsOpen;
+        this.Config.LibraryOpen = this.libraryWindow.IsOpen;
+    }
+
+    public bool LibraryOpen => this.libraryWindow.IsOpen;
+
+    public void AskExport() => this.libraryWindow.AskExport();
+
+    /// <summary>Ouvre ou ferme le guide : le lexique du plugin.</summary>
+    public void ToggleGuide() => this.guideWindow.IsOpen = !this.guideWindow.IsOpen;
+
+    /// <summary>Ouvre l'assistant de création, qui range la nouvelle chorégraphie dans ce dossier.</summary>
+    public void OpenWizard(string folder) => this.wizardWindow.Begin(folder);
+
+    public MainWindow Main => this.mainWindow;
+
     public void OpenMain() => this.mainWindow.IsOpen = true;
 
     public void Dispose()
     {
         this.Player.EchoShown -= this.overlay.Show;
+        this.Player.TopShown -= this.overlay.ShowTop;
         ChatGui.ChatMessage -= this.OnChat;
         Framework.Update -= this.OnUpdate;
         PluginInterface.UiBuilder.Draw -= this.Draw;
@@ -183,6 +212,7 @@ public sealed class Plugin : IDalamudPlugin
         this.FileDialogs.Reset();
         this.Player.Halt();
         this.Config.StageOpen = this.stageWindow.IsOpen;
+        this.Config.LibraryOpen = this.libraryWindow.IsOpen;
         this.Config.Save();
     }
 
@@ -196,6 +226,9 @@ public sealed class Plugin : IDalamudPlugin
     {
         var arg = args.Trim().ToLowerInvariant();
         if (arg is "scene" or "scène") this.ToggleStage();
+        else if (arg is "guide" or "lexique" or "aide") this.ToggleGuide();
+        else if (arg is "assistant") this.OpenWizard(this.Config.ActiveChoreography.Folder);
+        else if (arg is "biblio" or "bibliotheque" or "bibliothèque") this.ToggleLibrary();
         else this.mainWindow.Toggle();
     }
 
@@ -208,6 +241,9 @@ public sealed class Plugin : IDalamudPlugin
 
         // Nos propres messages citent les mots de départ et de pause : ils ne doivent rien déclencher.
         if (text.StartsWith("[EntreChat]", StringComparison.Ordinal)) return;
+
+        // Les signaux de concert ne comptent que dans le canal Groupe : personne d'autre ne peut lancer ou arrêter le spectacle.
+        if (message.LogKind is not (XivChatType.Party or XivChatType.CrossParty)) return;
         this.Player.OnChat(text);
     }
 }

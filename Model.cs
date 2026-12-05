@@ -72,6 +72,8 @@ public class Marker
 public class Choreography
 {
     public string Name = "Nouvelle chorégraphie";
+    /// <summary>Dossier de la bibliothèque où elle est rangée (un album, un spectacle…). Vide : sans dossier.</summary>
+    public string Folder = "";
     /// <summary>Durée totale en secondes.</summary>
     public float Duration = 60;
     public List<Track> Tracks = [];
@@ -123,6 +125,7 @@ public class Choreography
     public void Clamp()
     {
         this.Name ??= "";
+        this.Folder = Library.Clean(this.Folder);
         this.Duration = float.IsFinite(this.Duration) ? Math.Clamp(this.Duration, 5, MaxDuration) : 60;
         this.Bpm = float.IsFinite(this.Bpm) && this.Bpm >= 20 ? Math.Min(this.Bpm, 400) : 0;
         this.BeatOffset = float.IsFinite(this.BeatOffset) ? Math.Clamp(this.BeatOffset, 0, this.Duration) : 0;
@@ -209,6 +212,282 @@ public static class Macros
 }
 
 /// <summary>Noms de section proposés pour les marqueurs.</summary>
+/// <summary>Bibliothèque : les chorégraphies sont rangées dans des dossiers, dans l'ordre choisi par le joueur.</summary>
+public static class Library
+{
+    public const int MaxName = 40;
+
+    /// <summary>Nom de dossier propre : espaces réduits, longueur limitée. Vide = sans dossier.</summary>
+    public static string Clean(string? name)
+    {
+        var s = string.Join(' ', (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return s.Length > MaxName ? s[..MaxName].Trim() : s;
+    }
+
+    public static string Label(string folder) => folder.Length == 0 ? "Sans dossier" : folder;
+
+    /// <summary>Met la liste des dossiers d'accord avec les chorégraphies : un dossier utilisé existe toujours.</summary>
+    public static void Sync(Configuration config)
+    {
+        config.Folders ??= [];
+        var clean = config.Folders.Select(Clean).Where(f => f.Length > 0).Distinct().ToList();
+        foreach (var c in config.Choreographies)
+        {
+            c.Folder = Clean(c.Folder);
+            if (c.Folder.Length > 0 && !clean.Contains(c.Folder)) clean.Add(c.Folder);
+        }
+
+        if (clean.SequenceEqual(config.Folders)) return;
+        config.Folders.Clear();
+        config.Folders.AddRange(clean);
+    }
+
+    /// <summary>Applique un changement d'ordre sans perdre la chorégraphie ouverte.</summary>
+    public static void Keep(Configuration config, Action change)
+    {
+        var active = config.ActiveChoreography;
+        change();
+        config.Active = Math.Max(0, config.Choreographies.IndexOf(active));
+    }
+
+    /// <summary>Range une chorégraphie dans un dossier : devant <paramref name="before"/>, sinon à la fin du dossier.</summary>
+    public static void MoveTo(Configuration config, Choreography c, string folder, Choreography? before = null)
+    {
+        var list = config.Choreographies;
+        if (!list.Contains(c)) return;
+        Keep(config, () =>
+        {
+            list.Remove(c);
+            c.Folder = Clean(folder);
+            var at = before != null ? list.IndexOf(before) : list.FindLastIndex(x => x.Folder == c.Folder) + 1;
+            list.Insert(at <= 0 && before == null ? list.Count : Math.Max(0, at), c);
+        });
+        Sync(config);
+    }
+
+    /// <summary>Monte ou descend une chorégraphie d'un cran dans son dossier.</summary>
+    public static void Step(Configuration config, Choreography c, int delta)
+    {
+        var other = Neighbour(config, c, delta);
+        if (other == null) return;
+        var list = config.Choreographies;
+        Keep(config, () =>
+        {
+            var a = list.IndexOf(c);
+            var b = list.IndexOf(other);
+            (list[a], list[b]) = (list[b], list[a]);
+        });
+    }
+
+    /// <summary>La chorégraphie précédente ou suivante du même dossier, ou null au bout.</summary>
+    public static Choreography? Neighbour(Configuration config, Choreography c, int delta)
+    {
+        var same = config.Choreographies.Where(x => x.Folder == c.Folder).ToList();
+        var i = same.IndexOf(c) + delta;
+        return i >= 0 && i < same.Count && same.Contains(c) ? same[i] : null;
+    }
+
+    /// <summary>Numéro d'une chorégraphie dans son dossier, à partir de 1. C'est son numéro de chanson dans le concert.</summary>
+    public static int NumberOf(Configuration config, Choreography c) =>
+        config.Choreographies.Where(x => x.Folder == c.Folder).ToList().IndexOf(c) + 1;
+
+    /// <summary>La chanson numéro <paramref name="number"/> d'un dossier, ou null.</summary>
+    public static Choreography? Song(Configuration config, string folder, int number) =>
+        number < 1 ? null : config.Choreographies.Where(x => x.Folder == folder).Skip(number - 1).FirstOrDefault();
+
+    /// <summary>Empreinte courte d'un texte (FNV-1a, 4 caractères). L'atelier web calcule la même.</summary>
+    public static string Hash(string text)
+    {
+        var h = 2166136261u;
+        foreach (var ch in text)
+        {
+            h ^= ch;
+            h *= 16777619u;
+        }
+
+        const string digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+        var n = h % 1679616u;
+        var result = new char[4];
+        for (var i = 3; i >= 0; i--)
+        {
+            result[i] = digits[(int)(n % 36)];
+            n /= 36;
+        }
+
+        return new string(result);
+    }
+
+    /// <summary>
+    /// Empreinte de ce qu'une chorégraphie joue : nom, durée, rôles, lignes et repères.
+    /// Deux joueurs qui ont la même empreinte joueront la même chose. Le rôle choisi par chacun n'en fait pas partie.
+    /// </summary>
+    public static string Fingerprint(Choreography c)
+    {
+        static long Ms(double seconds) => (long)Math.Round(seconds * 1000);
+        var sb = new StringBuilder();
+        sb.Append(c.Name).Append('\n').Append(Ms(c.Duration)).Append('\n');
+        foreach (var r in c.Roles) sb.Append(r.Name).Append('\n');
+        foreach (var t in c.Tracks)
+        {
+            sb.Append((int)t.Kind).Append(',').Append(t.Channel).Append(',').Append(t.Silent ? 1 : 0).Append(',').Append(t.Role).Append(',').Append(t.Manual ? 1 : 0).Append('\n');
+            foreach (var q in t.Cues) sb.Append(Ms(q.Time)).Append('|').Append(q.Text).Append('|').Append(Ms(q.Lead)).Append('|').Append(q.Target).Append('\n');
+        }
+
+        return Hash(sb.ToString());
+    }
+
+    /// <summary>Les empreintes des chansons d'un concert, dans l'ordre.</summary>
+    public static List<string> Fingerprints(Configuration config, string folder) =>
+        config.Choreographies.Where(x => x.Folder == folder).Select(Fingerprint).ToList();
+
+    /// <summary>Trie un dossier par nom, sans toucher à la place des autres.</summary>
+    public static void SortFolder(Configuration config, string folder)
+    {
+        var list = config.Choreographies;
+        Keep(config, () =>
+        {
+            var slots = Enumerable.Range(0, list.Count).Where(i => list[i].Folder == folder).ToList();
+            var sorted = slots.Select(i => list[i]).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            for (var k = 0; k < slots.Count; k++) list[slots[k]] = sorted[k];
+        });
+    }
+
+    /// <summary>Renomme un dossier. Si le nouveau nom existe déjà, les deux dossiers sont réunis.</summary>
+    public static void RenameFolder(Configuration config, string folder, string name)
+    {
+        name = Clean(name);
+        if (name.Length == 0 || name == folder) return;
+        foreach (var c in config.Choreographies.Where(c => c.Folder == folder)) c.Folder = name;
+        if (config.ListenConcert == folder) config.ListenConcert = name;
+        var i = config.Folders.IndexOf(folder);
+        if (i >= 0 && !config.Folders.Contains(name)) config.Folders[i] = name;
+        else config.Folders.Remove(folder);
+        Sync(config);
+    }
+
+    /// <summary>Supprime un dossier : son contenu retourne « sans dossier ».</summary>
+    public static void DeleteFolder(Configuration config, string folder)
+    {
+        foreach (var c in config.Choreographies.Where(c => c.Folder == folder)) c.Folder = "";
+        if (config.ListenConcert == folder) config.ListenConcert = "";
+        config.Folders.Remove(folder);
+    }
+
+    public static void StepFolder(Configuration config, string folder, int delta)
+    {
+        var a = config.Folders.IndexOf(folder);
+        var b = a + delta;
+        if (a < 0 || b < 0 || b >= config.Folders.Count) return;
+        (config.Folders[a], config.Folders[b]) = (config.Folders[b], config.Folders[a]);
+    }
+}
+
+public enum SignalKind
+{
+    None,
+    /// <summary>Lancer une chanson du concert.</summary>
+    Start,
+    Pause,
+    /// <summary>Relancer après une pause.</summary>
+    Resume,
+    Stop,
+    /// <summary>Vérifier que tout le groupe a le même concert.</summary>
+    Check,
+}
+
+/// <summary>
+/// Signal de concert : un message du chat qui commande tout le groupe à la fois.
+/// Il s'écrit « ~Nom du concert » suivi du numéro de la chanson, ou de « pause », « go », « stop ».
+/// Le nom du concert est celui du dossier : c'est le meneur qui le choisit, et tout le monde l'a en important le dossier.
+/// </summary>
+public static class Signal
+{
+    public const string Mark = "~";
+
+    public static string Start(string concert, int number, double pos = 0)
+    {
+        var at = (int)Math.Floor(Math.Max(0, pos));
+        return $"{Mark}{concert} {number}" + (at > 0 ? $" {at / 60}:{at % 60:00}" : "");
+    }
+
+    public static string Pause(string concert) => $"{Mark}{concert} pause";
+
+    public static string Resume(string concert) => $"{Mark}{concert} go";
+
+    public static string Stop(string concert) => $"{Mark}{concert} stop";
+
+    /// <summary>
+    /// Signal de vérification : une empreinte par chanson, dans l'ordre du concert.
+    /// Si la liste ne tient pas dans un message du jeu, une seule empreinte pour tout le concert.
+    /// </summary>
+    public static string Check(string concert, IReadOnlyList<string> prints)
+    {
+        var full = $"{Mark}{concert} verif {string.Join(' ', prints)}";
+        return ChatLimits.Bytes(full) <= ChatLimits.MaxBytes - 20 ? full : $"{Mark}{concert} verif ={prints.Count}:{Library.Hash(string.Join(' ', prints))}";
+    }
+
+    /// <summary>
+    /// Compare les empreintes reçues du meneur avec celles de son propre concert.
+    /// Renvoie la phrase de réponse, à dire au groupe.
+    /// </summary>
+    public static string Compare(string concert, string[] theirs, IReadOnlyList<string> mine, IReadOnlyList<int> noRole, out bool ok)
+    {
+        var problems = new List<string>();
+        if (theirs.Length == 1 && theirs[0].StartsWith('='))
+        {
+            if (theirs[0] != $"={mine.Count}:{Library.Hash(string.Join(' ', mine))}") problems.Add($"mon concert est différent ({mine.Count} chansons chez moi)");
+        }
+        else
+        {
+            var different = Enumerable.Range(0, Math.Min(theirs.Length, mine.Count)).Where(i => theirs[i] != mine[i]).Select(i => i + 1).ToList();
+            if (different.Count > 0) problems.Add($"chansons différentes : {string.Join(", ", different)}");
+            if (mine.Count < theirs.Length) problems.Add(mine.Count == 0 ? "je n'ai pas ce concert" : theirs.Length - mine.Count == 1 ? $"il me manque la chanson {theirs.Length}" : $"il me manque les chansons {mine.Count + 1} à {theirs.Length}");
+            if (mine.Count > theirs.Length) problems.Add($"j'ai {mine.Count - theirs.Length} chanson(s) en trop");
+        }
+
+        if (noRole.Count > 0) problems.Add($"rôle à choisir : {string.Join(", ", noRole)}");
+        ok = problems.Count == 0;
+        return ok ? $"[EntreChat] {concert} : OK, {mine.Count} chanson(s)." : $"[EntreChat] {concert} : PAS OK, {string.Join(" ; ", problems)}.";
+    }
+
+    /// <summary>Cherche dans un message du chat un signal adressé à ce concert.</summary>
+    public static SignalKind Parse(string text, string concert, out int number, out double pos, out string[] prints)
+    {
+        number = 0;
+        pos = 0;
+        prints = [];
+        if (concert.Length == 0) return SignalKind.None;
+        var head = Mark + concert;
+        var at = text.IndexOf(head, StringComparison.CurrentCultureIgnoreCase);
+        if (at < 0) return SignalKind.None;
+        var rest = text[(at + head.Length)..];
+
+        // « ~Gala » ne doit pas répondre à « ~Galaxie 2 ».
+        if (rest.Length == 0 || !char.IsWhiteSpace(rest[0])) return SignalKind.None;
+        var words = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return SignalKind.None;
+        switch (words[0].ToLowerInvariant())
+        {
+            case "pause": return SignalKind.Pause;
+            case "go": return SignalKind.Resume;
+            case "stop": return SignalKind.Stop;
+            case "verif":
+                prints = words[1..];
+                return prints.Length > 0 ? SignalKind.Check : SignalKind.None;
+        }
+
+        if (!int.TryParse(words[0], out number) || number < 1) return SignalKind.None;
+        if (words.Length > 1)
+        {
+            var parts = words[1].Split(':');
+            if (parts.Length == 2 && int.TryParse(parts[0], out var m) && int.TryParse(parts[1], out var sec) && m >= 0 && sec is >= 0 and < 60)
+                pos = (m * 60) + sec;
+        }
+
+        return SignalKind.Start;
+    }
+}
+
 /// <summary>Cible d'un repère : rien (on n'y touche pas), « aucune », une désignation du jeu ou un nom de personnage.</summary>
 public static class Targets
 {

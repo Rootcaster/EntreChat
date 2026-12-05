@@ -52,10 +52,9 @@ public sealed class StageWindow : Window
         ImGui.SameLine();
         ImGui.TextColored(Soft, $"/ {Clock(c.Duration)}");
         ImGui.SameLine();
-        if (player.Armed) ImGui.TextColored(Gold, $"attend « {config.TriggerWord.Trim()} »");
-        else if (player.Playing && player.CountdownLeft > 0) ImGui.TextColored(Gold, $"départ dans {Math.Ceiling(player.CountdownLeft):0}");
+        if (player.Playing && player.CountdownLeft > 0) ImGui.TextColored(Gold, $"départ dans {Math.Ceiling(player.CountdownLeft):0}");
         else if (player.Paused) ImGui.TextColored(Gold, "en pause");
-        else if (!player.Playing) ImGui.TextColored(Soft, "à l'arrêt");
+        else if (!player.Playing) ImGui.TextColored(player.Armed ? Gold : Soft, player.Armed ? $"à l'écoute de « {player.Concert} »" : "à l'arrêt");
         else ImGui.TextColored(config.Rehearsal ? Soft : Red, config.Rehearsal ? "répétition" : "EN DIRECT");
 
         ImGui.ProgressBar((float)Math.Clamp(pos / c.Duration, 0, 1), new Vector2(-1, 6), string.Empty);
@@ -122,6 +121,7 @@ public sealed class EchoOverlay : Window
     private const double Seconds = 4.5;
     private string text = "";
     private DateTime until = DateTime.MinValue;
+    private float scale = 2.2f;
 
     public EchoOverlay()
         : base("###EntreChatEcho", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing
@@ -132,17 +132,23 @@ public sealed class EchoOverlay : Window
         this.BgAlpha = 0.55f;
     }
 
-    public void Show(string message)
+    public void Show(string message) => this.Show(message, 2.2f, Seconds);
+
+    /// <summary>Le top de départ : plus gros qu'un rappel, et plus bref.</summary>
+    public void ShowTop(string message) => this.Show(message, 4.5f, 3);
+
+    private void Show(string message, float size, double seconds)
     {
         this.text = message;
-        this.until = DateTime.UtcNow.AddSeconds(Seconds);
+        this.scale = size;
+        this.until = DateTime.UtcNow.AddSeconds(seconds);
         this.IsOpen = true;
     }
 
     public override void PreDraw()
     {
         var view = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(new Vector2(view.Pos.X + (view.Size.X / 2), view.Pos.Y + (view.Size.Y * 0.2f)), ImGuiCond.Always, new Vector2(0.5f, 0.5f));
+        ImGui.SetNextWindowPos(new Vector2(view.Pos.X + (view.Size.X / 2), view.Pos.Y + (view.Size.Y * (this.scale > 3 ? 0.42f : 0.2f))), ImGuiCond.Always, new Vector2(0.5f, 0.5f));
     }
 
     public override void Draw()
@@ -153,7 +159,7 @@ public sealed class EchoOverlay : Window
             return;
         }
 
-        ImGui.SetWindowFontScale(2.2f);
+        ImGui.SetWindowFontScale(this.scale);
         ImGui.TextColored(new Vector4(0.98f, 0.82f, 0.45f, 1f), this.text);
         ImGui.SetWindowFontScale(1f);
     }

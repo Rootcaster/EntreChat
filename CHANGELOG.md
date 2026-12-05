@@ -1,5 +1,74 @@
 # Notes de version
 
+## 0.4.0.0 — 5 décembre 2026
+
+### Nouveautés
+
+- **Fenêtre allégée** : les réglages sont rangés dans des onglets (Chorégraphie, Lecture, Rôles,
+  Tempo et sections, Concert). En haut restent l'assistant, le guide, la bibliothèque, la liste des
+  chorégraphies et les boutons de lecture ; la frise et le repère choisi sont toujours visibles.
+- **Mode simple** : une case à cocher, en haut à droite, cochée au départ. Elle ne montre que
+  l'essentiel : les onglets Rôles, Tempo et sections, et Concert n'apparaissent que si la
+  chorégraphie s'en sert, et les options avancées (cible, prompteur, « Sélectionner la suite »…)
+  sont masquées tant qu'elles ne servent pas. Décochée, tout est affiché.
+- **Assistant de création** : le bouton « Assistant de création », en premier dans la fenêtre (ou
+  `/entrechat assistant`), crée une chorégraphie en cinq étapes, avec une explication à chacune :
+  nom et durée, seul ou à plusieurs, choix des lignes, sections et exemples de repères.
+  Facultatif : « Nouvelle » crée toujours une chorégraphie vide.
+- **Guide** : le bouton « Guide » (ou `/entrechat guide`) ouvre un lexique : chaque mot du plugin
+  expliqué en une phrase, rangé par thèmes, avec une recherche.
+- **Bibliothèque** : une fenêtre à part liste toutes les chorégraphies, avec une recherche, la durée
+  et le nombre de rôles de chacune. Un clic ouvre, un clic droit range, renomme, duplique, exporte
+  ou supprime. `/entrechat biblio` l'ouvre.
+- **Dossiers** : les chorégraphies se rangent dans des dossiers aux noms de ton choix (un album, un
+  spectacle, une soirée…). On glisse une chorégraphie d'un dossier à l'autre, ou sur une autre pour
+  changer l'ordre. Un dossier se renomme, se trie par nom, se déplace et s'exporte d'un bloc.
+- **Concerts** : un dossier sert de concert, et chaque chorégraphie y porte un numéro, celui de sa
+  place dans le dossier. Chaque danseur clique sur « Écouter le concert » ; le meneur clique sur
+  « Lancer pour tous », et la chanson choisie démarre chez tout le monde, après le décompte.
+  L'écoute continue d'une chanson à l'autre : le meneur enchaîne tout le concert.
+- **Vérifier le concert** : avant de commencer, le meneur clique sur « Vérifier le concert ». Chaque
+  danseur à l'écoute répond tout seul dans le chat : « OK » s'il a les mêmes chansons dans le même
+  ordre, sinon « PAS OK » avec ce qui cloche (chanson différente, manquante, en trop, ou rôle pas
+  encore choisi). Qui ne répond pas n'écoute pas le concert.
+- **Export au choix** : « Exporter… » ouvre une liste à cocher, avec une case par dossier (tout son
+  contenu) et une case par titre. Le résultat s'enregistre dans un fichier `.chor` ou se copie en
+  codes, un par ligne. « Importer le code copié » reprend plusieurs codes d'un coup.
+- **Albums partagés** : le dossier voyage avec le code et avec le fichier `.chor`. Exporter un
+  dossier puis l'importer ailleurs recrée l'album, dans le même ordre.
+- **Top de départ** : à la fin du décompte, « TOP MUSIQUE » s'affiche en très grand au milieu de
+  l'écran, avec un son : c'est l'instant où lancer la musique pour qu'elle colle à la chorégraphie.
+- **Liste rapide** : le menu de la fenêtre principale groupe les chorégraphies par dossier et se
+  filtre en tapant. Deux flèches passent à la précédente et à la suivante du dossier.
+- L'atelier web a les mêmes nouveautés : onglets, mode simple, assistant, guide, bibliothèque,
+  concerts et export au choix.
+
+### Ce qui change
+
+- **Signal de départ** : il porte maintenant le nom du concert et le numéro de la chanson, par
+  exemple `~Gala 3`. `~Gala pause`, `~Gala go` et `~Gala stop` commandent la pause, la reprise et
+  l'arrêt ; `~Gala 3 1:25` fait repartir tout le monde à 1:25.
+- **Canal des signaux** : toujours le canal Groupe, à l'envoi comme à la lecture, sans réglage. Il
+  faut donc être dans le même groupe ; on peut aussi écrire le signal à la main.
+- **Jouer à plusieurs** : une chorégraphie doit être rangée dans un dossier pour se lancer sur
+  signal. Tout le groupe doit avoir le même dossier, dans le même ordre : le plus simple est de
+  l'exporter et de le faire importer.
+- **Choix d'une emote** : un seul champ. On tape les premières lettres de la commande ou du nom, et
+  la liste dessous se resserre à chaque lettre, jusqu'à ne garder que l'emote écrite en entier.
+- **Message de départ** : « C'est parti ! » devient « TOP MUSIQUE ! Lance la musique maintenant. »
+- « Nouvelle » crée la chorégraphie dans le dossier ouvert ; « Dupliquer » place la copie juste
+  après l'original.
+- La reprise après une coupure retrouve la chorégraphie même si l'ordre de la liste a changé.
+
+### Ce qui disparaît
+
+- Le **mot de départ libre** par chorégraphie (`~go`) et les mots `~pause` et `~stop`, remplacés par
+  le signal du concert.
+- Le bouton **« Attendre le signal »**, remplacé par « Écouter le concert ».
+- La lecture des signaux dans les **autres canaux** (Dire, Crier, Compagnie libre…) : seul le canal
+  Groupe est écouté.
+- Le menu déroulant des emotes avec son champ « Chercher… », remplacé par le champ unique.
+
 ## 0.3.0.0 — 5 décembre 2026
 
 - **Rôles** : un seul metteur en scène prépare tout le numéro. Il crée des rôles aux noms de son

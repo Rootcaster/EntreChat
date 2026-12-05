@@ -57,7 +57,7 @@ public sealed class MainWindow : Window
     private DateTime lastObserve = DateTime.MinValue;
 
     public MainWindow(Plugin plugin)
-        : base("EntreChat###EntreChatMain")
+        : base($"EntreChat {Plugin.VersionLabel}###EntreChatMain")
     {
         this.plugin = plugin;
         this.SizeConstraints = new WindowSizeConstraints

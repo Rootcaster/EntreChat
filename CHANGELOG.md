@@ -1,6 +1,6 @@
 # Notes de version
 
-## 0.5.0.0 — version de test
+## 0.5.0.1 — version de test
 
 Version de test : elle n'est proposée qu'à ceux qui activent les versions de test du plugin dans
 Dalamud. Les placements peuvent encore changer.
@@ -17,6 +17,7 @@ Dalamud. Les placements peuvent encore changer.
 - **Plan de scène** : une fenêtre montre la scène vue du dessus, public en haut, avec les marques,
   ton personnage et les membres du groupe. On y déplace une marque en la glissant. `/entrechat plan`.
 - **Au choix** : la case « Marques en jeu » coupe le dessin sur le sol, pour ne garder que le plan.
+- Le numéro de version s'affiche dans le titre de la fenêtre, avec la mention « version de test ».
 - Les marques ne sont que des repères visuels, visibles par toi seul : rien n'est envoyé et le
   personnage ne bouge jamais tout seul.
 

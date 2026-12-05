@@ -50,6 +50,17 @@ public sealed class Plugin : IDalamudPlugin
     private readonly StageWindow stageWindow;
     private readonly EchoOverlay overlay;
     private readonly LibraryWindow libraryWindow;
+    /// <summary>Numéro de version affiché dans le titre de la fenêtre : « 0.4.1 », sans le dernier zéro.</summary>
+    public static string VersionLabel
+    {
+        get
+        {
+            var v = typeof(Plugin).Assembly.GetName().Version;
+            if (v == null) return "";
+            return (v.Revision > 0 ? v.ToString(4) : v.ToString(3)) + " · version de test";
+        }
+    }
+
     private readonly WizardWindow wizardWindow;
     private readonly GuideWindow guideWindow;
     private readonly GroundOverlay ground;

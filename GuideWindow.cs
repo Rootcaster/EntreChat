@@ -61,6 +61,14 @@ public sealed class GuideWindow : Window
             ("Vérifier le concert", "Le meneur demande à chacun si son dossier est identique. Chaque danseur à l'écoute répond tout seul « OK » ou « PAS OK », avec ce qui cloche."),
             ("Canal Groupe", "Les signaux et les réponses passent toujours par le canal Groupe, et ne sont lus que là. Il faut donc être dans le même groupe."),
         ]),
+        ("Placements (version de test)",
+        [
+            ("Scène", "Le point d'où sont mesurés les placements : son centre et la direction du public. On la pose à ses pieds dans l'onglet « Scène » ; la reposer ailleurs déplace toutes les marques."),
+            ("Placement", "Un type de ligne : chaque repère est une position à tenir à un moment donné. « Prendre ma position » pose la marque à tes pieds."),
+            ("Marque au sol", "Le cercle dessiné sur le sol du jeu, visible par toi seul. Vert : où tu dois être. Doré : la position suivante, avec un compte à rebours."),
+            ("Plan de scène", "La scène vue du dessus, public en haut, avec les marques, ton personnage et ton groupe. On y déplace une marque en la glissant."),
+            ("Marques en jeu", "Case à décocher pour ne rien dessiner sur le sol du jeu et tout lire sur le plan de scène."),
+        ]),
         ("Tempo et sections",
         [
             ("BPM", "Le tempo de la musique, en battements par minute. Il dessine une grille de temps sur la frise. 0 : pas de grille."),

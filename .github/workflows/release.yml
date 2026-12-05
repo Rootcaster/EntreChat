@@ -31,6 +31,7 @@ jobs:
       - name: Extraire les notes de version
         run: |
           version="${GITHUB_REF_NAME#v}"
+          version="${version%%-*}"
           awk -v v="$version" '/^## /{on = index($0, "## " v " ") == 1 || $0 == "## " v; next} on' CHANGELOG.md > notes-version.md
           cat notes-version.md
 
@@ -39,3 +40,5 @@ jobs:
         with:
           files: bin/Release/EntreChat/latest.zip
           body_path: notes-version.md
+          # Une étiquette « v1.2.3.4-test » donne une pré-release : la version normale reste la dernière Release.
+          prerelease: ${{ contains(github.ref_name, '-test') }}

@@ -1,5 +1,28 @@
 # Notes de version
 
+## 0.5.0.0 — version de test
+
+Version de test : elle n'est proposée qu'à ceux qui activent les versions de test du plugin dans
+Dalamud. Les placements peuvent encore changer.
+
+- **Scène** : dans l'onglet « Scène », « Poser la scène ici » fixe le centre de la scène à tes pieds,
+  tournée comme ton personnage (face au public). Tous les placements sont mesurés depuis ce point :
+  reposer la scène ailleurs déplace toutes les marques d'un coup.
+- **Ligne « Placement »** : un cinquième type de ligne. Chaque repère est une position à tenir à un
+  moment donné. « Prendre ma position » pose la marque à tes pieds ; on peut aussi la régler en
+  mètres (à droite, vers l'avant, hauteur) et lui donner un nom. Une ligne se range dans un rôle.
+- **Marques au sol** : hors lecture, toutes les marques sont dessinées sur le sol du jeu,
+  numérotées et reliées. En lecture, un cercle vert montre où tu dois être et un cercle doré la
+  position suivante, avec un compte à rebours ; il apparaît quelques secondes avant (le préavis).
+- **Plan de scène** : une fenêtre montre la scène vue du dessus, public en haut, avec les marques,
+  ton personnage et les membres du groupe. On y déplace une marque en la glissant. `/entrechat plan`.
+- **Au choix** : la case « Marques en jeu » coupe le dessin sur le sol, pour ne garder que le plan.
+- Les marques ne sont que des repères visuels, visibles par toi seul : rien n'est envoyé et le
+  personnage ne bouge jamais tout seul.
+
+Limites de cette version de test : l'atelier web ne connaît pas encore les placements, et une
+chorégraphie qui en contient ne s'importe correctement que dans une version 0.5.
+
 ## 0.4.0.0 — 5 décembre 2026
 
 ### Nouveautés

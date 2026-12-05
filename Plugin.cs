@@ -41,6 +41,9 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
+    [PluginService] internal static IGameGui GameGui { get; private set; } = null!;
+    [PluginService] internal static IPartyList PartyList { get; private set; } = null!;
+    [PluginService] internal static IClientState ClientState { get; private set; } = null!;
 
     private readonly WindowSystem windows = new("EntreChat");
     private readonly MainWindow mainWindow;
@@ -49,6 +52,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly LibraryWindow libraryWindow;
     private readonly WizardWindow wizardWindow;
     private readonly GuideWindow guideWindow;
+    private readonly GroundOverlay ground;
+    private readonly PlanWindow planWindow;
     private List<EmoteInfo>? emotes;
 
     public Configuration Config { get; }
@@ -81,6 +86,9 @@ public sealed class Plugin : IDalamudPlugin
         this.wizardWindow = new WizardWindow(this);
         this.windows.AddWindow(this.wizardWindow);
         this.guideWindow = new GuideWindow(this);
+        this.ground = new GroundOverlay(this);
+        this.planWindow = new PlanWindow(this);
+        this.windows.AddWindow(this.planWindow);
         this.windows.AddWindow(this.guideWindow);
         this.Player.EchoShown += this.overlay.Show;
         this.Player.TopShown += this.overlay.ShowTop;
@@ -187,6 +195,11 @@ public sealed class Plugin : IDalamudPlugin
 
     public void AskExport() => this.libraryWindow.AskExport();
 
+    /// <summary>Ouvre ou ferme le plan de scène, vu du dessus.</summary>
+    public void TogglePlan() => this.planWindow.IsOpen = !this.planWindow.IsOpen;
+
+    public bool PlanOpen => this.planWindow.IsOpen;
+
     /// <summary>Ouvre ou ferme le guide : le lexique du plugin.</summary>
     public void ToggleGuide() => this.guideWindow.IsOpen = !this.guideWindow.IsOpen;
 
@@ -218,6 +231,15 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Draw()
     {
+        try
+        {
+            this.ground.Draw(this.mainWindow.IsOpen ? this.mainWindow.SelectedCue : null, this.mainWindow.IsOpen);
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Marques au sol impossibles à dessiner.");
+        }
+
         this.windows.Draw();
         this.FileDialogs.Draw();
     }
@@ -227,6 +249,7 @@ public sealed class Plugin : IDalamudPlugin
         var arg = args.Trim().ToLowerInvariant();
         if (arg is "scene" or "scène") this.ToggleStage();
         else if (arg is "guide" or "lexique" or "aide") this.ToggleGuide();
+        else if (arg is "plan") this.TogglePlan();
         else if (arg is "assistant") this.OpenWizard(this.Config.ActiveChoreography.Folder);
         else if (arg is "biblio" or "bibliotheque" or "bibliothèque") this.ToggleLibrary();
         else this.mainWindow.Toggle();

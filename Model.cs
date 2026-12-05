@@ -19,6 +19,41 @@ public enum TrackKind
     Echo = 2,
     /// <summary>Macro du joueur (individuelle ou partagée), lancée par son numéro.</summary>
     Macro = 3,
+    /// <summary>Marque au sol : où se tenir à ce moment. Rien n'est envoyé, rien ne bouge tout seul.</summary>
+    Place = 4,
+}
+
+/// <summary>
+/// La scène : un point et une direction dans le monde. Les placements sont mesurés à partir d'elle,
+/// si bien que déplacer la scène déplace toutes les marques d'un coup.
+/// </summary>
+public class Stage
+{
+    /// <summary>Vrai : la scène a été posée.</summary>
+    public bool Set;
+    /// <summary>Zone du jeu où elle a été posée. Les marques ne s'affichent que là.</summary>
+    public uint Territory;
+    public float X;
+    public float Y;
+    public float Z;
+    /// <summary>Direction du fond de scène vers le public, en radians (celle du personnage au moment de la pose).</summary>
+    public float Rotation;
+
+    /// <summary>Position dans le monde d'un point de la scène : « right » mètres à droite, « forward » mètres vers l'avant.</summary>
+    public System.Numerics.Vector3 ToWorld(float right, float up, float forward)
+    {
+        var (sin, cos) = MathF.SinCos(this.Rotation);
+        return new System.Numerics.Vector3(this.X + (right * -cos) + (forward * sin), this.Y + up, this.Z + (right * sin) + (forward * cos));
+    }
+
+    /// <summary>L'inverse : où se trouve ce point du monde, mesuré depuis la scène.</summary>
+    public (float Right, float Up, float Forward) ToStage(System.Numerics.Vector3 world)
+    {
+        var (sin, cos) = MathF.SinCos(this.Rotation);
+        var dx = world.X - this.X;
+        var dz = world.Z - this.Z;
+        return ((dx * -cos) + (dz * sin), world.Y - this.Y, (dx * sin) + (dz * cos));
+    }
 }
 
 /// <summary>Un repère posé sur une ligne.</summary>
@@ -34,8 +69,12 @@ public class Cue
     public float Length;
     /// <summary>Emote seulement : personnage à cibler juste avant (nom complet, ou &lt;t&gt;, &lt;f&gt;…). Vide = pas de ciblage.</summary>
     public string Target = "";
+    /// <summary>Placement seulement : position mesurée depuis la scène, en mètres. X = vers la droite, Z = vers l'avant, Y = hauteur.</summary>
+    public float X;
+    public float Y;
+    public float Z;
 
-    public Cue Clone() => new() { Time = this.Time, Text = this.Text, Lead = this.Lead, Length = this.Length, Target = this.Target };
+    public Cue Clone() => new() { Time = this.Time, Text = this.Text, Lead = this.Lead, Length = this.Length, Target = this.Target, X = this.X, Y = this.Y, Z = this.Z };
 }
 
 public class Track
@@ -76,6 +115,8 @@ public class Choreography
     public string Folder = "";
     /// <summary>Durée totale en secondes.</summary>
     public float Duration = 60;
+    /// <summary>La scène d'où sont mesurés les placements.</summary>
+    public Stage Stage = new();
     public List<Track> Tracks = [];
     public List<Role> Roles = [];
     public List<Marker> Markers = [];
@@ -148,12 +189,13 @@ public class Choreography
         }
 
         this.Markers.Sort((a, b) => a.Time.CompareTo(b.Time));
+        this.Stage ??= new Stage();
         this.Tracks ??= [];
         this.Tracks.RemoveAll(t => t == null);
         foreach (var t in this.Tracks)
         {
             t.Name ??= "";
-            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 3);
+            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 4);
             t.Channel = Math.Clamp(t.Channel, 0, Channels.All.Length - 1);
             t.Role = Math.Clamp(t.Role, 0, this.Roles.Count);
             t.Cues ??= [];
@@ -165,6 +207,9 @@ public class Choreography
                 c.Time = float.IsFinite(c.Time) ? Math.Clamp(c.Time, 0, this.Duration) : 0;
                 c.Lead = float.IsFinite(c.Lead) ? Math.Clamp(c.Lead, 0, 600) : 0;
                 c.Length = float.IsFinite(c.Length) ? Math.Clamp(c.Length, 0, this.Duration) : 0;
+                c.X = float.IsFinite(c.X) ? Math.Clamp(c.X, -200, 200) : 0;
+                c.Y = float.IsFinite(c.Y) ? Math.Clamp(c.Y, -50, 50) : 0;
+                c.Z = float.IsFinite(c.Z) ? Math.Clamp(c.Z, -200, 200) : 0;
             }
         }
     }
@@ -330,7 +375,14 @@ public static class Library
         foreach (var t in c.Tracks)
         {
             sb.Append((int)t.Kind).Append(',').Append(t.Channel).Append(',').Append(t.Silent ? 1 : 0).Append(',').Append(t.Role).Append(',').Append(t.Manual ? 1 : 0).Append('\n');
-            foreach (var q in t.Cues) sb.Append(Ms(q.Time)).Append('|').Append(q.Text).Append('|').Append(Ms(q.Lead)).Append('|').Append(q.Target).Append('\n');
+            foreach (var q in t.Cues)
+            {
+                sb.Append(Ms(q.Time)).Append('|').Append(q.Text).Append('|').Append(Ms(q.Lead)).Append('|').Append(q.Target);
+
+                // Les positions comptent, au centimètre, mais seulement sur les lignes de placement : les autres gardent leur empreinte.
+                if (t.Kind == TrackKind.Place) sb.Append('|').Append(Ms(q.X) / 10).Append('|').Append(Ms(q.Y) / 10).Append('|').Append(Ms(q.Z) / 10);
+                sb.Append('\n');
+            }
         }
 
         return Hash(sb.ToString());

@@ -300,7 +300,7 @@ public sealed class Player
     public void Test(Track t, Cue c)
     {
         var line = LineFor(t, c);
-        if (line.Length == 0) return;
+        if (line.Length == 0 || t.Kind == TrackKind.Place) return;
         if (t.Kind == TrackKind.Echo) this.ShowEcho(line, line);
         else if (t.Kind == TrackKind.Text && t.Manual) Print("[À taper] " + line);
         else if (this.config.Rehearsal) Print("[Répétition] " + TargetPrefix(t, c) + line);
@@ -316,6 +316,9 @@ public sealed class Player
     public static string LineFor(Track t, Cue c)
     {
         var text = c.Text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+
+        // Un placement vaut par sa position : son nom est facultatif.
+        if (t.Kind == TrackKind.Place) return text.Length > 0 ? text : "Placement";
         if (text.Length == 0) return "";
         switch (t.Kind)
         {
@@ -544,6 +547,9 @@ public sealed class Player
             {
                 var line = LineFor(t, cue);
                 if (line.Length == 0 || cue.Time > c.Duration) continue;
+
+                // Un placement ne déclenche rien : sa marque se dessine au sol, d'après le temps.
+                if (t.Kind == TrackKind.Place) continue;
                 if (t.Kind == TrackKind.Echo)
                 {
                     if (cue.Lead > 0 && cue.Time - cue.Lead >= 0)

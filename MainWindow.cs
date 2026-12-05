@@ -24,9 +24,10 @@ public sealed class MainWindow : Window
         new(0.85f, 0.45f, 0.75f, 1f),
         new(0.90f, 0.72f, 0.35f, 1f),
         new(0.36f, 0.79f, 0.72f, 1f),
+        new(0.72f, 0.62f, 0.95f, 1f),
     ];
 
-    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé", "Macro"];
+    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé", "Macro", "Placement"];
     private static readonly float[] TickSteps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 
     private readonly Plugin plugin;
@@ -131,6 +132,9 @@ public sealed class MainWindow : Window
         this.selection.Clear();
         this.selCue = null;
     }
+
+    /// <summary>Choisit ce repère, comme un clic sur la frise. Sert au plan de scène.</summary>
+    public void SelectCue(Cue cue) => this.SelectOnly(cue);
 
     private void SelectOnly(Cue cue)
     {
@@ -325,6 +329,12 @@ public sealed class MainWindow : Window
             ImGui.EndTabItem();
         }
 
+        if ((!simple || c.Stage.Set || c.Tracks.Any(t => t.Kind == TrackKind.Place)) && ImGui.BeginTabItem("Scène"))
+        {
+            this.DrawStageTab(c);
+            ImGui.EndTabItem();
+        }
+
         if ((!simple || c.Folder.Length > 0 || this.Player.Armed) && ImGui.BeginTabItem("Concert"))
         {
             this.DrawConcert(c);
@@ -333,6 +343,91 @@ public sealed class MainWindow : Window
 
         ImGui.EndTabBar();
         return changed;
+    }
+
+    /// <summary>Repère en cours d'édition, pour mettre sa marque en valeur au sol.</summary>
+    public Cue? SelectedCue => this.selection.Count == 1 ? this.selection.First() : null;
+
+    /// <summary>Onglet « Scène » : le point d'où sont mesurés les placements, et l'affichage des marques au sol.</summary>
+    private void DrawStageTab(Choreography c)
+    {
+        var me = GroundOverlay.Me();
+        ImGui.BeginDisabled(me == null);
+        if (ImGui.Button(c.Stage.Set ? "Reposer la scène ici" : "Poser la scène ici") && me != null)
+        {
+            c.Stage.Set = true;
+            c.Stage.Territory = Plugin.ClientState.TerritoryType;
+            c.Stage.X = me.Value.Position.X;
+            c.Stage.Y = me.Value.Position.Y;
+            c.Stage.Z = me.Value.Position.Z;
+            c.Stage.Rotation = me.Value.Rotation;
+            this.Say("Scène posée à tes pieds, tournée comme ton personnage.", false);
+        }
+
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip("Place-toi au centre de la scène, face au public, puis clique.\nTous les placements sont mesurés à partir de ce point :\nreposer la scène ailleurs déplace toutes les marques d'un coup.");
+        ImGui.SameLine();
+        if (ImGui.Button(this.plugin.PlanOpen ? "Fermer le plan" : "Plan de scène")) this.plugin.TogglePlan();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("La scène vue du dessus : les marques, ton personnage et les membres du groupe.\nOn y déplace une marque en la glissant. Commande : /entrechat plan");
+        ImGui.SameLine();
+        ImGui.Checkbox("Dessiner les marques en jeu", ref this.Config.ShowMarks);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Coché : les marques sont dessinées sur le sol du jeu.\nDécoché : rien n'est dessiné en jeu, elles ne se voient que sur le plan de scène.");
+        if (c.Stage.Set)
+        {
+            ImGui.SameLine();
+            var ctrl = ImGui.GetIO().KeyCtrl;
+            ImGui.BeginDisabled(!ctrl);
+            if (ImGui.Button("Retirer la scène")) c.Stage.Set = false;
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Maintiens Ctrl. Les placements gardent leurs mesures : ils reviendront dès qu'une scène sera reposée.");
+        }
+
+        if (!this.Config.ShowMarks && c.Stage.Set && !this.plugin.PlanOpen)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Gold, "Rien en jeu : ouvre le plan de scène pour voir les marques.");
+        }
+
+        if (!c.Stage.Set) ImGui.TextColored(Soft, "Pas de scène : les marques de placement ne s'affichent pas encore.");
+        else if (!GroundOverlay.StageHere(c)) ImGui.TextColored(Gold, "La scène a été posée dans une autre zone : les marques ne s'affichent pas ici. « Reposer la scène ici » les amène.");
+        else if (me != null) ImGui.TextColored(Green, $"Scène posée, à {Vector3.Distance(me.Value.Position, c.Stage.ToWorld(0, 0, 0)):0.#} m de toi. Ajoute une ligne « Placement » pour y poser des marques.");
+    }
+
+    /// <summary>Éditeur d'un placement : son nom, sa position mesurée depuis la scène, et son préavis.</summary>
+    private void DrawPlaceEditor(Choreography c, Cue cue)
+    {
+        ImGui.SetNextItemWidth(260);
+        ImGui.InputTextWithHint("Nom (facultatif)", "Centre, côté jardin, ligne du fond…", ref cue.Text, 40);
+        var me = GroundOverlay.Me();
+        var here = GroundOverlay.StageHere(c);
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!here || me == null);
+        if (ImGui.Button("Prendre ma position") && me != null)
+        {
+            (cue.X, cue.Y, cue.Z) = c.Stage.ToStage(me.Value.Position);
+        }
+
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(here ? "Va te placer là où tu dois être à ce moment, puis clique : la marque se pose à tes pieds." : "Pose d'abord la scène, dans l'onglet « Scène ».");
+
+        ImGui.SetNextItemWidth(110);
+        ImGui.InputFloat("À droite (m)", ref cue.X, 0.5f, 2f, "%.1f");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Mesuré depuis le centre de la scène, en regardant le public. Négatif : à gauche.");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110);
+        ImGui.InputFloat("Vers l'avant (m)", ref cue.Z, 0.5f, 2f, "%.1f");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Vers le public. Négatif : vers le fond de scène.");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(110);
+        ImGui.InputFloat("Hauteur (m)", ref cue.Y, 0.1f, 1f, "%.1f");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Pour une estrade ou des marches. 0 : au niveau de la scène.");
+        ImGui.SetNextItemWidth(110);
+        if (ImGui.InputFloat("Préavis (s)", ref cue.Lead, 1f, 5f, "%.0f")) cue.Lead = Math.Clamp(cue.Lead, 0, 600);
+        ImGui.SameLine();
+        ImGui.TextColored(Soft, $"La marque apparaît {(cue.Lead > 0 ? cue.Lead : GroundOverlay.DefaultLead):0.#} s avant, reliée à la précédente, et se remplit jusqu'au moment voulu.");
+        if (!c.Stage.Set) ImGui.TextColored(Gold, "Aucune scène posée : onglet « Scène », puis « Poser la scène ici ».");
     }
 
     /// <summary>Onglet « Chorégraphie » : son nom, sa durée, et ce qu'on fait d'elle (nouvelle, copie, partage, suppression).</summary>
@@ -1084,7 +1179,7 @@ public sealed class MainWindow : Window
                 var cue = sorted[k];
                 var x = origin.X + (cue.Time * pps);
                 var w = Math.Max(cue.Length * pps, 8);
-                if (t.Kind == TrackKind.Echo && cue.Lead > 0)
+                if (t.Kind is TrackKind.Echo or TrackKind.Place && cue.Lead > 0)
                 {
                     var lx = origin.X + (Math.Max(0, cue.Time - cue.Lead) * pps);
                     dl.AddRectFilled(new Vector2(lx, y + 12), new Vector2(x, y + RowHeight - 14), Col(color, 0.30f * dim));
@@ -1096,7 +1191,7 @@ public sealed class MainWindow : Window
                 if (this.selection.Contains(cue)) dl.AddRect(new Vector2(x - 1, y + 3), new Vector2(x + w + 1, y + RowHeight - 5), 0xFFFFFFFF, 3);
                 else if (Player.TooLong(t, cue)) dl.AddRect(new Vector2(x - 1, y + 3), new Vector2(x + w + 1, y + RowHeight - 5), Col(Red), 3, ImDrawFlags.None, 2);
 
-                var nextX = k + 1 < sorted.Count ? origin.X + ((sorted[k + 1].Time - (t.Kind == TrackKind.Echo ? sorted[k + 1].Lead : 0)) * pps) : endX + 60;
+                var nextX = k + 1 < sorted.Count ? origin.X + ((sorted[k + 1].Time - (t.Kind is TrackKind.Echo or TrackKind.Place ? sorted[k + 1].Lead : 0)) * pps) : endX + 60;
                 var inside = cue.Length > 0 && w > 30;
                 var textX = inside ? x + 7 : x + w + 5;
                 if (nextX - textX > 12)
@@ -1219,7 +1314,7 @@ public sealed class MainWindow : Window
         if (hoverCue != null && this.dragCue == null && this.boxStart == null)
         {
             var track = c.Tracks[hoverRow];
-            var lead = track.Kind == TrackKind.Echo && hoverCue.Lead > 0 ? $"\nPréavis {hoverCue.Lead:0.#} s avant" : "";
+            var lead = track.Kind is TrackKind.Echo or TrackKind.Place && hoverCue.Lead > 0 ? $"\nPréavis {hoverCue.Lead:0.#} s avant" : "";
             var target = Player.TargetLabel(track, hoverCue) is { Length: > 0 } tl ? $"\nAvant : {tl}" : "";
             var tooLong = Player.TooLong(track, hoverCue) ? "\nTrop long pour le jeu : ne sera pas envoyé." : "";
             ImGui.SetTooltip($"{FormatTime(hoverCue.Time)}  {CueLabel(track, hoverCue)}{lead}{target}{tooLong}");
@@ -1237,6 +1332,7 @@ public sealed class MainWindow : Window
     /// <summary>Texte affiché sur la frise pour un repère.</summary>
     private static string CueLabel(Track t, Cue cue)
     {
+        if (t.Kind == TrackKind.Place) return cue.Text.Length > 0 ? cue.Text.Replace('\n', ' ') : $"{cue.X:0.#} ; {cue.Z:0.#}";
         if (cue.Text.Length == 0) return "(vide)";
         if (t.Kind != TrackKind.Macro || !Macros.TryNumber(cue.Text, out var number)) return cue.Text.Replace('\n', ' ');
         var name = Player.MacroName(Macros.SetOf(t), number);
@@ -1437,6 +1533,10 @@ public sealed class MainWindow : Window
                 this.DrawEmotePicker(c, cue);
                 break;
 
+            case TrackKind.Place:
+                this.DrawPlaceEditor(c, cue);
+                break;
+
             default:
                 this.DrawTextField("##cecho", "Rappel visible par toi seul : « Déplace-toi vers la droite »", ref cue.Text, 300);
                 ImGui.SetNextItemWidth(130);
@@ -1449,8 +1549,12 @@ public sealed class MainWindow : Window
         }
 
         var line = Player.LineFor(t, cue);
-        if (ImGui.Button("Essayer maintenant")) this.Player.Test(t, cue);
-        ImGui.SameLine();
+        if (t.Kind != TrackKind.Place)
+        {
+            if (ImGui.Button("Essayer maintenant")) this.Player.Test(t, cue);
+            ImGui.SameLine();
+        }
+
         if (ImGui.Button("Dupliquer le repère"))
         {
             var copy = cue.Clone();
@@ -1472,6 +1576,7 @@ public sealed class MainWindow : Window
 
         ImGui.SameLine();
         if (line.Length == 0) ImGui.TextColored(Red, t.Kind == TrackKind.Text && cue.Text.Trim().Length > 0 ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.");
+        else if (t.Kind == TrackKind.Place) ImGui.TextColored(Soft, "Marque au sol, visible par toi seul. Rien n'est envoyé.");
         else if (t.Kind == TrackKind.Echo) ImGui.TextColored(Soft, "Visible par toi seul.");
         else if (t.Kind == TrackKind.Macro) ImGui.TextColored(Soft, $"Lancera : {line}");
         else if (t.Kind == TrackKind.Text && t.Manual) ImGui.TextColored(Gold, "Prompteur : à taper toi-même, rien n'est envoyé.");

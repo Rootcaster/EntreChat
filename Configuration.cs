@@ -34,6 +34,8 @@ public class Configuration : IPluginConfiguration
     public bool SnapBeat = true;
     /// <summary>Vrai : la fenêtre ne montre que l'essentiel ; les outils avancés apparaissent quand la chorégraphie s'en sert.</summary>
     public bool SimpleMode = true;
+    /// <summary>Vrai : les marques de placement sont dessinées au sol.</summary>
+    public bool ShowMarks = true;
     /// <summary>Vrai : la petite fenêtre de scène est ouverte.</summary>
     public bool StageOpen;
 

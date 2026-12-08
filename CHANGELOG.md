@@ -1,5 +1,11 @@
 # Notes de version
 
+## 0.4.1.1 — 8 décembre 2026
+
+- **Correction** : la liste des emotes pouvait s'ouvrir derrière la fenêtre et devenir impossible à
+  cliquer. Elle s'affiche maintenant dans la fenêtre, sous le champ.
+- Une commande qui ne correspond à aucune emote du jeu est signalée à côté du champ.
+
 ## 0.4.1.0 — 5 décembre 2026
 
 - Le numéro de version s'affiche dans le titre de la fenêtre principale.

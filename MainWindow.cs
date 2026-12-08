@@ -46,6 +46,8 @@ public sealed class MainWindow : Window
     private List<EmoteInfo>? emoteHits;
     private List<(string, string, string)>? emoteKeys;
     private int emoteIndex;
+    private bool emoteOpen;
+    private Cue? emoteCue;
     private string newSection = "";
     private string message = "";
     private string pickerSearch = "";
@@ -1667,6 +1669,14 @@ public sealed class MainWindow : Window
         return this.emoteHits = starts.Concat(contains).Select(i => emotes[i]).ToList();
     }
 
+    /// <summary>Met cette emote dans le repère. La durée de l'animation, lue dans le jeu, donne sa largeur au bloc.</summary>
+    private void ApplyEmote(Choreography c, Cue cue, EmoteInfo e)
+    {
+        cue.Text = e.Command;
+        var found = this.plugin.EmoteDuration(e);
+        if (found > 0) cue.Length = Math.Min(found, c.Duration);
+    }
+
     private void DrawEmotePicker(Choreography c, Cue cue)
     {
         // Un seul champ : on tape la commande ou le nom, et la liste dessous se resserre à chaque lettre.
@@ -1677,47 +1687,24 @@ public sealed class MainWindow : Window
         var below = new Vector2(ImGui.GetItemRectMin().X, ImGui.GetItemRectMax().Y + 2);
         if (ImGui.IsItemHovered() && !active) ImGui.SetTooltip("Tape les premières lettres de la commande ou du nom de l'emote :\nla liste se resserre à chaque lettre. Flèches et Entrée pour choisir.");
         var hits = this.EmoteMatches(cue.Text);
-        if (ImGui.IsItemActivated() || edited)
+        if (ImGui.IsItemActivated() || edited || this.emoteCue != cue)
         {
             this.emoteIndex = 0;
-            ImGui.OpenPopup("emotes");
+            this.emoteOpen = ImGui.IsItemActivated() || edited;
+            this.emoteCue = cue;
         }
 
-        if (active && hits.Count > 0)
+        var moved = false;
+        if (active && this.emoteOpen && hits.Count > 0)
         {
-            if (ImGui.IsKeyPressed(ImGuiKey.DownArrow)) this.emoteIndex = (this.emoteIndex + 1) % hits.Count;
-            if (ImGui.IsKeyPressed(ImGuiKey.UpArrow)) this.emoteIndex = (this.emoteIndex + hits.Count - 1) % hits.Count;
+            if (ImGui.IsKeyPressed(ImGuiKey.DownArrow)) { this.emoteIndex = (this.emoteIndex + 1) % hits.Count; moved = true; }
+            if (ImGui.IsKeyPressed(ImGuiKey.UpArrow)) { this.emoteIndex = (this.emoteIndex + hits.Count - 1) % hits.Count; moved = true; }
         }
 
         this.emoteIndex = Math.Clamp(this.emoteIndex, 0, Math.Max(0, hits.Count - 1));
-        EmoteInfo? picked = enter && hits.Count > 0 ? hits[this.emoteIndex] : null;
-        ImGui.SetNextWindowPos(below);
-        ImGui.SetNextWindowSizeConstraints(new Vector2(260, 0), new Vector2(520, 280));
-        if (ImGui.BeginPopup("emotes", ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing))
-        {
-            // Les durées sont lues dans les données du jeu : on ne les charge que pour une liste déjà resserrée.
-            var showLength = hits.Count <= 40;
-            for (var i = 0; i < hits.Count; i++)
-            {
-                var e = hits[i];
-                var length = showLength ? this.plugin.EmoteDuration(e) : Math.Max(0, e.Duration);
-                var label = length > 0 ? $"{e.Command}   {e.Name}   {length:0.#} s{(e.Loop ? " · boucle" : "")}" : $"{e.Command}   {e.Name}";
-                if (ImGui.Selectable($"{label}##e{i}", i == this.emoteIndex)) picked = e;
-                if (i == this.emoteIndex && active && (ImGui.IsKeyPressed(ImGuiKey.DownArrow) || ImGui.IsKeyPressed(ImGuiKey.UpArrow))) ImGui.SetScrollHereY();
-            }
-
-            if (hits.Count == 0 || picked != null || enter || (!active && !ImGui.IsWindowFocused())) ImGui.CloseCurrentPopup();
-            ImGui.EndPopup();
-        }
-
-        if (picked != null)
-        {
-            cue.Text = picked.Command;
-
-            // La durée de l'animation est lue dans les données du jeu : le bloc prend sa largeur tout seul.
-            var found = this.plugin.EmoteDuration(picked);
-            if (found > 0) cue.Length = Math.Min(found, c.Duration);
-        }
+        EmoteInfo? picked = enter && this.emoteOpen && hits.Count > 0 ? hits[this.emoteIndex] : null;
+        if (enter || ImGui.IsKeyPressed(ImGuiKey.Escape)) this.emoteOpen = false;
+        if (picked != null) this.ApplyEmote(c, cue, picked);
 
         var current = this.plugin.FindEmote(cue.Text);
         if (current != null)
@@ -1737,6 +1724,47 @@ public sealed class MainWindow : Window
                     if (ImGui.SmallButton("Appliquer")) cue.Length = Math.Min(d, c.Duration);
                 }
             }
+        }
+
+        if (current == null && cue.Text.Trim().Length > 0)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Gold, "Emote inconnue du jeu : choisis-la dans la liste.");
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Cette commande ne correspond à aucune emote du jeu : elle ne jouera probablement rien.\nEfface quelques lettres pour rouvrir la liste et choisis l'emote voulue.");
+        }
+
+        // La liste est dessinée dans la fenêtre elle-même, sous le champ : une fenêtre à part pouvait passer
+        // derrière la frise et devenir impossible à cliquer.
+        if (this.emoteOpen && hits.Count > 0)
+        {
+            var line = ImGui.GetTextLineHeightWithSpacing();
+            var height = (Math.Min(hits.Count, 8) * line) + (ImGui.GetStyle().WindowPadding.Y * 2);
+            var hoveredList = false;
+            if (ImGui.BeginChild("emotes", new Vector2(Math.Min(460, ImGui.GetContentRegionAvail().X), height), true))
+            {
+                hoveredList = ImGui.IsWindowHovered();
+
+                // Les durées sont lues dans les données du jeu : on ne les charge que pour une liste déjà resserrée.
+                var showLength = hits.Count <= 40;
+                for (var i = 0; i < hits.Count; i++)
+                {
+                    var e = hits[i];
+                    var length = showLength ? this.plugin.EmoteDuration(e) : Math.Max(0, e.Duration);
+                    var label = length > 0 ? $"{e.Command}   {e.Name}   {length:0.#} s{(e.Loop ? " · boucle" : "")}" : $"{e.Command}   {e.Name}";
+                    if (ImGui.Selectable($"{label}##e{i}", i == this.emoteIndex))
+                    {
+                        this.ApplyEmote(c, cue, e);
+                        this.emoteOpen = false;
+                    }
+
+                    if (i == this.emoteIndex && moved) ImGui.SetScrollHereY();
+                }
+            }
+
+            ImGui.EndChild();
+
+            // Un clic ailleurs referme la liste.
+            if (!active && !hoveredList && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) this.emoteOpen = false;
         }
 
         if (!this.Config.SimpleMode || cue.Target.Length > 0) this.DrawTargetField(c, cue, "avant de lancer l'emote, pour qu'elle lui soit adressée.");

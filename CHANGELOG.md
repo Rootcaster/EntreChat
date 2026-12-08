@@ -1,5 +1,10 @@
 # Notes de version
 
+## 0.4.1.2 — 8 décembre 2026
+
+- **Faute de frappe dans une emote** : quand la commande tapée n'existe pas, le plugin propose les
+  emotes les plus proches (« /exprimerplan » propose « /expliquerplan »).
+
 ## 0.4.1.1 — 8 décembre 2026
 
 - **Correction** : la liste des emotes pouvait s'ouvrir derrière la fenêtre et devenir impossible à

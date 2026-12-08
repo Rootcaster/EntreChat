@@ -46,6 +46,7 @@ public sealed class MainWindow : Window
     private List<(string, string, string)>? emoteKeys;
     private int emoteIndex;
     private bool emoteOpen;
+    private bool emoteFuzzy;
     private Cue? emoteCue;
     private string newSection = "";
     private string message = "";
@@ -1550,6 +1551,7 @@ public sealed class MainWindow : Window
     {
         if (text == this.emoteQuery && this.emoteHits != null) return this.emoteHits;
         this.emoteQuery = text;
+        this.emoteFuzzy = false;
         var emotes = this.plugin.Emotes;
         this.emoteKeys ??= emotes.Select(e => (Plain(e.Command), Plain(e.Alias), Plain(e.Name))).ToList();
         var keys = this.emoteKeys;
@@ -1561,7 +1563,35 @@ public sealed class MainWindow : Window
         if (exact.Count > 0) return this.emoteHits = exact.Select(i => emotes[i]).ToList();
         var starts = all.Where(i => keys[i].Item1.StartsWith(k, StringComparison.Ordinal) || keys[i].Item2.StartsWith(k, StringComparison.Ordinal) || keys[i].Item3.StartsWith(k, StringComparison.Ordinal)).ToList();
         var contains = all.Where(i => !starts.Contains(i) && (keys[i].Item1.Contains(k, StringComparison.Ordinal) || keys[i].Item2.Contains(k, StringComparison.Ordinal) || keys[i].Item3.Contains(k, StringComparison.Ordinal)));
-        return this.emoteHits = starts.Concat(contains).Select(i => emotes[i]).ToList();
+        var found = starts.Concat(contains).Select(i => emotes[i]).ToList();
+        this.emoteFuzzy = false;
+        if (found.Count > 0 || k.Length < 4) return this.emoteHits = found;
+        this.emoteFuzzy = true;
+
+        // Rien ne correspond : sans doute une faute de frappe. On propose les commandes les plus proches.
+        var limit = Math.Max(2, k.Length / 3);
+        return this.emoteHits = all
+            .Select(i => (i, d: Math.Min(Distance(k, keys[i].Item1), keys[i].Item2.Length > 0 ? Distance(k, keys[i].Item2) : int.MaxValue)))
+            .Where(x => x.d <= limit).OrderBy(x => x.d).Take(6).Select(x => emotes[x.i]).ToList();
+    }
+
+    /// <summary>Nombre de lettres à changer, ajouter ou retirer pour passer d'un mot à l'autre.</summary>
+    private static int Distance(string a, string b)
+    {
+        var row = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var previous = row[0];
+            row[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var keep = row[j];
+                row[j] = Math.Min(Math.Min(row[j] + 1, row[j - 1] + 1), previous + (a[i - 1] == b[j - 1] ? 0 : 1));
+                previous = keep;
+            }
+        }
+
+        return row[b.Length];
     }
 
     /// <summary>Met cette emote dans le repère. La durée de l'animation, lue dans le jeu, donne sa largeur au bloc.</summary>
@@ -1621,10 +1651,10 @@ public sealed class MainWindow : Window
             }
         }
 
-        if (current == null && cue.Text.Trim().Length > 0)
+        if (current == null && cue.Text.Trim().Length > 0 && (!active || this.emoteFuzzy))
         {
             ImGui.SameLine();
-            ImGui.TextColored(Gold, "Emote inconnue du jeu : choisis-la dans la liste.");
+            ImGui.TextColored(Gold, this.emoteFuzzy && this.emoteOpen && hits.Count > 0 ? "Emote inconnue du jeu : voulais-tu dire une de celles-ci ?" : "Emote inconnue du jeu : choisis-la dans la liste.");
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Cette commande ne correspond à aucune emote du jeu : elle ne jouera probablement rien.\nEfface quelques lettres pour rouvrir la liste et choisis l'emote voulue.");
         }
 

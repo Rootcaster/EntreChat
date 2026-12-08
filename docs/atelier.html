@@ -959,7 +959,8 @@ function updateInfo() {
   const ei = document.getElementById("emoteinfo"), al = document.getElementById("applylen");
   if (ei) {
     const e = findEmote(q.Text);
-    ei.textContent = !e ? "" : !e.d ? e.n : e.l ? `${e.n} · en boucle, un cycle : ${e.d} s` : `${e.n} · animation : ${e.d} s`;
+    ei.className = !e && q.Text.trim() ? "gold" : "soft";
+    ei.textContent = !e ? (q.Text.trim() ? "Emote inconnue du jeu : choisis-la dans la liste." : "") : !e.d ? e.n : e.l ? `${e.n} · en boucle, un cycle : ${e.d} s` : `${e.n} · animation : ${e.d} s`;
     al.hidden = !e || !e.d || Math.abs(q.Length - e.d) < 0.05;
   }
   const tv = document.getElementById("qtimev"); if (tv) tv.textContent = fmt(q.Time);
@@ -1217,7 +1218,20 @@ function emoteMatches(text) {
   const exact = EMOTES.filter(e => plain(e.c) === k || (e.a && plain(e.a) === k));
   if (exact.length) return exact;
   const starts = EMOTES.filter(e => plain(e.c).startsWith(k) || (e.a && plain(e.a).startsWith(k)) || plain(e.n).startsWith(k));
-  return [...starts, ...EMOTES.filter(e => !starts.includes(e) && (plain(e.c).includes(k) || (e.a && plain(e.a).includes(k)) || plain(e.n).includes(k)))];
+  const found = [...starts, ...EMOTES.filter(e => !starts.includes(e) && (plain(e.c).includes(k) || (e.a && plain(e.a).includes(k)) || plain(e.n).includes(k)))];
+  if (found.length || k.length < 4) return found;
+  // Rien ne correspond : sans doute une faute de frappe. On propose les commandes les plus proches.
+  const limit = Math.max(2, Math.floor(k.length / 3));
+  return EMOTES.map(e => [e, Math.min(distance(k, plain(e.c)), e.a ? distance(k, plain(e.a)) : 99)]).filter(x => x[1] <= limit).sort((a, b) => a[1] - b[1]).slice(0, 6).map(x => x[0]);
+}
+// Nombre de lettres à changer, ajouter ou retirer pour passer d'un mot à l'autre.
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let previous = row[0]; row[0] = i;
+    for (let j = 1; j <= b.length; j++) { const keep = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1)); previous = keep; }
+  }
+  return row[b.length];
 }
 function showEmotes(input) {
   emoteHits = emoteMatches(input.value); emoteOn = Math.min(emoteOn, Math.max(0, emoteHits.length - 1));

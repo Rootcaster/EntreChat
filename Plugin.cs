@@ -61,6 +61,7 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    private bool tellInterrupted;
     private readonly WizardWindow wizardWindow;
     private readonly GuideWindow guideWindow;
     private readonly GroundOverlay ground;
@@ -87,9 +88,9 @@ public sealed class Plugin : IDalamudPlugin
         this.Player = new Player(this.Config);
 
         this.mainWindow = new MainWindow(this);
-        this.stageWindow = new StageWindow(this) { IsOpen = this.Config.StageOpen };
+        this.stageWindow = new StageWindow(this);
         this.overlay = new EchoOverlay();
-        this.libraryWindow = new LibraryWindow(this) { IsOpen = this.Config.LibraryOpen };
+        this.libraryWindow = new LibraryWindow(this);
         this.windows.AddWindow(this.mainWindow);
         this.windows.AddWindow(this.stageWindow);
         this.windows.AddWindow(this.overlay);
@@ -105,7 +106,8 @@ public sealed class Plugin : IDalamudPlugin
         this.Player.TopShown += this.overlay.ShowTop;
 
         // Une lecture était en cours au dernier arrêt (plantage du jeu ou du plugin) : on rouvre la fenêtre pour proposer la reprise.
-        if (this.Player.TryGetInterrupted(out _, out _, out _)) this.mainWindow.IsOpen = true;
+        // Aucune fenêtre ne s'ouvre toute seule : une lecture interrompue est seulement signalée dans le chat, une fois en jeu.
+        this.tellInterrupted = this.Player.TryGetInterrupted(out _, out _, out _);
 
         var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie. « /entrechat scene » ouvre la petite fenêtre de scène, « /entrechat biblio » la bibliothèque, « /entrechat guide » le lexique, « /entrechat assistant » l'assistant de création." };
         CommandManager.AddHandler(Command, info);
@@ -242,6 +244,10 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Draw()
     {
+        // Rien à l'écran-titre ni au choix du personnage : les fenêtres (dont la reprise d'une lecture
+        // interrompue) n'apparaissent qu'une fois en jeu.
+        if (!ClientState.IsLoggedIn) return;
+
         try
         {
             this.ground.Draw(this.mainWindow.IsOpen ? this.mainWindow.SelectedCue : null, this.mainWindow.IsOpen);
@@ -266,7 +272,17 @@ public sealed class Plugin : IDalamudPlugin
         else this.mainWindow.Toggle();
     }
 
-    private void OnUpdate(IFramework framework) => this.Player.Update();
+    private void OnUpdate(IFramework framework)
+    {
+        if (this.tellInterrupted && ClientState.IsLoggedIn && ObjectTable[0] != null)
+        {
+            this.tellInterrupted = false;
+            if (this.Player.TryGetInterrupted(out var c, out _, out _))
+                Player.Print($"Lecture interrompue : « {c.Name} ». Ouvre /entrechat pour la reprendre ou l'ignorer.");
+        }
+
+        this.Player.Update();
+    }
 
     private void OnChat(IHandleableChatMessage message)
     {

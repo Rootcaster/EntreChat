@@ -1,6 +1,6 @@
 # Notes de version
 
-## 0.5.0.3 — version de test
+## 0.5.0.4 — version de test
 
 Version de test : elle n'est proposée qu'à ceux qui activent les versions de test du plugin dans
 Dalamud. Les placements peuvent encore changer.
@@ -17,6 +17,10 @@ Dalamud. Les placements peuvent encore changer.
 - **Plan de scène** : une fenêtre montre la scène vue du dessus, public en haut, avec les marques,
   ton personnage et les membres du groupe. On y déplace une marque en la glissant. `/entrechat plan`.
 - **Au choix** : la case « Marques en jeu » coupe le dessin sur le sol, pour ne garder que le plan.
+- **Plus aucune fenêtre ne s'ouvre toute seule** : ni la frise après une lecture interrompue, ni la
+  fenêtre de scène ou la bibliothèque restées ouvertes la fois d'avant, ni rien à l'écran-titre.
+  Une lecture interrompue est signalée par une ligne dans le chat ; `/entrechat` ouvre la frise pour
+  la reprendre.
 - **Faute de frappe dans une emote** : quand la commande tapée n'existe pas, le plugin propose les
   emotes les plus proches (« /exprimerplan » propose « /expliquerplan »).
 - **Correction** : la liste des emotes pouvait s'ouvrir derrière la fenêtre et devenir impossible à

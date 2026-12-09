@@ -1,5 +1,12 @@
 # Notes de version
 
+## 0.4.1.3 — 9 décembre 2026
+
+- **Plus aucune fenêtre ne s'ouvre toute seule** : ni la frise après une lecture interrompue, ni la
+  fenêtre de scène ou la bibliothèque restées ouvertes la fois d'avant, ni rien à l'écran-titre.
+  Une lecture interrompue est signalée par une ligne dans le chat ; `/entrechat` ouvre la frise pour
+  la reprendre.
+
 ## 0.4.1.2 — 8 décembre 2026
 
 - **Faute de frappe dans une emote** : quand la commande tapée n'existe pas, le plugin propose les

@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.5.0.4</Version>
+    <Version>0.5.0.5</Version>
     <Authors>RootCaster</Authors>
     <Copyright>Copyright © 2026 RootCaster. Licence MIT.</Copyright>
     <Nullable>enable</Nullable>
@@ -10,5 +10,9 @@
   <ItemGroup>
     <!-- Icône affichée par Dalamud dans la liste des plugins. -->
     <Content Include="images\icon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Interface publique de Penumbra, pour changer l'état d'un mod pendant une chorégraphie. -->
+    <PackageReference Include="Penumbra.Api" Version="5.19.2" />
   </ItemGroup>
 </Project>

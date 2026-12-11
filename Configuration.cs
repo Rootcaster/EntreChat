@@ -36,6 +36,8 @@ public class Configuration : IPluginConfiguration
     public bool SimpleMode = true;
     /// <summary>Vrai : les marques de placement sont dessinées au sol.</summary>
     public bool ShowMarks = true;
+    /// <summary>Vrai : à la fin d'une chorégraphie, les mods gardent l'état donné par ses repères au lieu de revenir comme avant.</summary>
+    public bool KeepMods;
     /// <summary>Vrai : la petite fenêtre de scène est ouverte.</summary>
     public bool StageOpen;
 

@@ -1,10 +1,21 @@
 # Notes de version
 
-## 0.5.0.4 — version de test
+## 0.5.0.5 — version de test
 
 Version de test : elle n'est proposée qu'à ceux qui activent les versions de test du plugin dans
 Dalamud. Les placements peuvent encore changer.
 
+- **Ligne « Mod »** (Penumbra) : un sixième type de ligne change l'état d'un mod pendant la
+  chorégraphie, par exemple une veste mise ou retirée. Chaque repère choisit un mod dans la liste de
+  Penumbra, un de ses groupes d'options, puis le choix du menu déroulant ou les cases à cocher. Le
+  changement est un réglage temporaire, sur ton personnage seulement : ta configuration Penumbra n'est
+  jamais modifiée, et tes mods reviennent comme avant à la fin ou au « Stop » (sauf si tu coches
+  « Garder cet état à la fin »). En répétition, rien ne change : une ligne s'affiche dans le chat.
+  Le personnage est redessiné à chaque changement, ce qui coupe l'emote en cours.
+- **Redessiner la mascotte seule** : pour un mod qui touche une mascotte, le repère peut ne
+  redessiner qu'elle (« Ma mascotte seule »), sans faire clignoter ton personnage ni couper son
+  emote. Autres choix : le personnage, les deux, ou rien. `/entrechat mascotte` redessine ta
+  mascotte à la demande.
 - **Scène** : dans l'onglet « Scène », « Poser la scène ici » fixe le centre de la scène à tes pieds,
   tournée comme ton personnage (face au public). Tous les placements sont mesurés depuis ce point :
   reposer la scène ailleurs déplace toutes les marques d'un coup.

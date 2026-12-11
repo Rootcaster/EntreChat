@@ -30,12 +30,15 @@ public sealed class Player
         Macro,
         /// <summary>Changement de cible, juste avant le repère qui suit.</summary>
         Target,
+        /// <summary>Changement d'état d'un mod Penumbra.</summary>
+        Mod,
     }
 
-    private readonly record struct Ev(double Time, EvKind Kind, string Line, int Set = 0, int Number = 0, string Big = "");
+    private readonly record struct Ev(double Time, EvKind Kind, string Line, int Set = 0, int Number = 0, string Big = "", Cue? Mod = null);
 
     private readonly Configuration config;
     private readonly Stopwatch clock = new();
+    private bool restoreMods;
     private readonly List<Ev> events = [];
     private readonly Queue<Ev> outbox = new();
     private double basePos;
@@ -159,7 +162,20 @@ public sealed class Player
         this.basePos = 0;
         this.countLeft = 0;
         this.outbox.Clear();
+
+        // Un arrêt remet toujours les mods comme avant : on ne reste pas coincé dans un état de spectacle.
+        this.restoreMods = false;
+        Plugin.Penumbra?.Restore();
     }
+
+    /// <summary>Applique le repère de mod : un réglage temporaire dans Penumbra, sur son propre personnage.</summary>
+    private static void ApplyMod(Cue c)
+    {
+        var problem = Plugin.Penumbra.Apply(c.Text.Trim(), c.ModName, c.Group, c.Options, c.Redraw);
+        if (problem.Length > 0) Print($"Mod « {ModLabel(c)} » inchangé : {problem}.");
+    }
+
+    private static string ModLabel(Cue c) => c.ModName.Length > 0 ? c.ModName : c.Text.Trim();
 
     /// <summary>Déplace la tête de lecture. Les repères déjà passés ne sont pas rejoués.</summary>
     public void Seek(double pos)
@@ -183,10 +199,11 @@ public sealed class Player
             var ev = this.outbox.Dequeue();
 
             // Un changement de cible n'est pas un message : le repère qui le suit part dès l'image suivante.
-            if (ev.Kind != EvKind.Target) this.lastSend = DateTime.UtcNow;
+            if (ev.Kind is not (EvKind.Target or EvKind.Mod)) this.lastSend = DateTime.UtcNow;
             try
             {
-                if (ev.Kind == EvKind.Target) ApplyTarget(ev.Line);
+                if (ev.Kind == EvKind.Mod) ApplyMod(ev.Mod!);
+                else if (ev.Kind == EvKind.Target) ApplyTarget(ev.Line);
                 else if (ev.Kind == EvKind.Macro) RunMacro(ev.Set, ev.Number);
                 else SendChat(ev.Line);
             }
@@ -194,6 +211,13 @@ public sealed class Player
             {
                 Plugin.Log.Error(e, "Envoi impossible : {Line}", ev.Line);
             }
+        }
+
+        // Fin de chorégraphie : une fois les derniers envois partis, les mods reviennent comme avant.
+        if (this.restoreMods && !this.Playing && this.outbox.Count == 0)
+        {
+            this.restoreMods = false;
+            if (!this.config.KeepMods) Plugin.Penumbra.Restore();
         }
 
         if (!this.Playing || this.Paused) return;
@@ -234,6 +258,7 @@ public sealed class Player
             this.clock.Reset();
             this.basePos = 0;
             this.ForgetRun();
+            this.restoreMods = true;
             Print("Chorégraphie terminée.");
         }
     }
@@ -303,6 +328,7 @@ public sealed class Player
         if (line.Length == 0 || t.Kind == TrackKind.Place) return;
         if (t.Kind == TrackKind.Echo) this.ShowEcho(line, line);
         else if (t.Kind == TrackKind.Text && t.Manual) Print("[À taper] " + line);
+        else if (t.Kind == TrackKind.Mod && !this.config.Rehearsal) this.outbox.Enqueue(new Ev(c.Time, EvKind.Mod, line, Mod: c));
         else if (this.config.Rehearsal) Print("[Répétition] " + TargetPrefix(t, c) + line);
         else if (TooLong(t, c)) Print($"Repère trop long pour le jeu ({ChatLimits.Bytes(line)} / {ChatLimits.MaxBytes} octets) : non envoyé.");
         else
@@ -316,6 +342,10 @@ public sealed class Player
     public static string LineFor(Track t, Cue c)
     {
         var text = c.Text.Replace('\r', ' ').Replace('\n', ' ').Trim();
+
+        // Un repère de mod dit quel mod, quel groupe d'options et quels choix. Sans mod ni groupe, il est inutilisable.
+        if (t.Kind == TrackKind.Mod)
+            return text.Length == 0 || c.Group.Length == 0 ? "" : $"Mod {ModLabel(c)} · {c.Group} : {(c.Options.Count == 0 ? "rien de coché" : string.Join(", ", c.Options))}";
 
         // Un placement vaut par sa position : son nom est facultatif.
         if (t.Kind == TrackKind.Place) return text.Length > 0 ? text : "Placement";
@@ -559,6 +589,10 @@ public sealed class Player
                 else if (t.Kind == TrackKind.Text && t.Manual)
                 {
                     this.events.Add(new Ev(cue.Time, EvKind.Local, "[À taper] " + line));
+                }
+                else if (t.Kind == TrackKind.Mod)
+                {
+                    this.events.Add(new Ev(cue.Time, EvKind.Mod, line, Mod: cue));
                 }
                 else if (TooLong(t, cue))
                 {

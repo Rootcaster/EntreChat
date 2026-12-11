@@ -69,6 +69,14 @@ public sealed class GuideWindow : Window
             ("Plan de scène", "La scène vue du dessus, public en haut, avec les marques, ton personnage et ton groupe. On y déplace une marque en la glissant."),
             ("Marques en jeu", "Case à décocher pour ne rien dessiner sur le sol du jeu et tout lire sur le plan de scène."),
         ]),
+        ("Mods Penumbra (version de test)",
+        [
+            ("Ligne « Mod »", "Un type de ligne : chaque repère change l'état d'un de tes mods Penumbra à un moment donné, par exemple une veste mise ou retirée."),
+            ("Groupe d'options", "Dans Penumbra, un mod range ses réglages par groupes : un menu déroulant (un seul choix) ou des cases à cocher. Le repère règle un groupe à la fois."),
+            ("Réglage temporaire", "Le changement ne touche pas à ta configuration Penumbra. Tes mods reviennent comme avant à la fin de la chorégraphie ou au « Stop »."),
+            ("Redessin", "Pour que le changement se voie, ton personnage est redessiné : il disparaît un court instant et l'emote en cours s'arrête. Place ces repères entre deux mouvements."),
+            ("Qui le voit", "Tu ne changes que ton propre personnage. Les autres ne voient le changement que s'ils voient déjà tes mods, et avec un petit délai."),
+        ]),
         ("Tempo et sections",
         [
             ("BPM", "Le tempo de la musique, en battements par minute. Il dessine une grille de temps sur la frise. 0 : pas de grille."),

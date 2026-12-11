@@ -21,6 +21,8 @@ public enum TrackKind
     Macro = 3,
     /// <summary>Marque au sol : où se tenir à ce moment. Rien n'est envoyé, rien ne bouge tout seul.</summary>
     Place = 4,
+    /// <summary>Change l'état d'un mod Penumbra du joueur : une case ou un choix d'un de ses groupes d'options.</summary>
+    Mod = 5,
 }
 
 /// <summary>
@@ -73,8 +75,20 @@ public class Cue
     public float X;
     public float Y;
     public float Z;
+    /// <summary>Mod seulement (le dossier du mod est dans <see cref="Text"/>) : son nom, pour le retrouver si le dossier diffère d'un joueur à l'autre.</summary>
+    public string ModName = "";
+    /// <summary>Mod seulement : le groupe d'options à régler.</summary>
+    public string Group = "";
+    /// <summary>Mod seulement : les choix voulus dans ce groupe. Un seul pour un menu déroulant, zéro ou plusieurs pour des cases.</summary>
+    public List<string> Options = [];
+    /// <summary>Mod seulement : ce qui est redessiné après le changement. 0 = le personnage, 1 = la mascotte seule, 2 = les deux, 3 = rien.</summary>
+    public int Redraw;
 
-    public Cue Clone() => new() { Time = this.Time, Text = this.Text, Lead = this.Lead, Length = this.Length, Target = this.Target, X = this.X, Y = this.Y, Z = this.Z };
+    public Cue Clone() => new()
+    {
+        Time = this.Time, Text = this.Text, Lead = this.Lead, Length = this.Length, Target = this.Target, X = this.X, Y = this.Y, Z = this.Z,
+        ModName = this.ModName, Group = this.Group, Options = this.Options.ToList(), Redraw = this.Redraw,
+    };
 }
 
 public class Track
@@ -195,7 +209,7 @@ public class Choreography
         foreach (var t in this.Tracks)
         {
             t.Name ??= "";
-            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 4);
+            t.Kind = (TrackKind)Math.Clamp((int)t.Kind, 0, 5);
             t.Channel = Math.Clamp(t.Channel, 0, Channels.All.Length - 1);
             t.Role = Math.Clamp(t.Role, 0, this.Roles.Count);
             t.Cues ??= [];
@@ -204,6 +218,11 @@ public class Choreography
             {
                 c.Text ??= "";
                 c.Target ??= "";
+                c.ModName ??= "";
+                c.Group ??= "";
+                c.Options ??= [];
+                c.Options.RemoveAll(o => o == null);
+                c.Redraw = Math.Clamp(c.Redraw, 0, 3);
                 c.Time = float.IsFinite(c.Time) ? Math.Clamp(c.Time, 0, this.Duration) : 0;
                 c.Lead = float.IsFinite(c.Lead) ? Math.Clamp(c.Lead, 0, 600) : 0;
                 c.Length = float.IsFinite(c.Length) ? Math.Clamp(c.Length, 0, this.Duration) : 0;
@@ -381,6 +400,7 @@ public static class Library
 
                 // Les positions comptent, au centimètre, mais seulement sur les lignes de placement : les autres gardent leur empreinte.
                 if (t.Kind == TrackKind.Place) sb.Append('|').Append(Ms(q.X) / 10).Append('|').Append(Ms(q.Y) / 10).Append('|').Append(Ms(q.Z) / 10);
+                if (t.Kind == TrackKind.Mod) sb.Append('|').Append(q.ModName).Append('|').Append(q.Group).Append('|').Append(string.Join(',', q.Options)).Append('|').Append(q.Redraw);
                 sb.Append('\n');
             }
         }

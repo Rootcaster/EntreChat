@@ -61,6 +61,9 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
+    /// <summary>Liaison avec Penumbra, pour les repères de mod.</summary>
+    internal static PenumbraLink Penumbra { get; private set; } = null!;
+
     private bool tellInterrupted;
     private readonly WizardWindow wizardWindow;
     private readonly GuideWindow guideWindow;
@@ -85,6 +88,7 @@ public sealed class Plugin : IDalamudPlugin
         this.Config.ListenConcert = Library.Clean(this.Config.ListenConcert);
         this.Config.Zoom = Math.Clamp(this.Config.Zoom, 2, 60);
         this.Config.EchoSound = Math.Clamp(this.Config.EchoSound, 0, 16);
+        Penumbra = new PenumbraLink(PluginInterface);
         this.Player = new Player(this.Config);
 
         this.mainWindow = new MainWindow(this);
@@ -109,7 +113,7 @@ public sealed class Plugin : IDalamudPlugin
         // Aucune fenêtre ne s'ouvre toute seule : une lecture interrompue est seulement signalée dans le chat, une fois en jeu.
         this.tellInterrupted = this.Player.TryGetInterrupted(out _, out _, out _);
 
-        var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie. « /entrechat scene » ouvre la petite fenêtre de scène, « /entrechat biblio » la bibliothèque, « /entrechat guide » le lexique, « /entrechat assistant » l'assistant de création." };
+        var info = new CommandInfo(this.OnCommand) { HelpMessage = "Ouvre la frise de chorégraphie. « /entrechat scene » ouvre la petite fenêtre de scène, « /entrechat biblio » la bibliothèque, « /entrechat guide » le lexique, « /entrechat mascotte » redessine ta mascotte, « /entrechat assistant » l'assistant de création." };
         CommandManager.AddHandler(Command, info);
         CommandManager.AddHandler(CommandShort, info);
 
@@ -267,6 +271,8 @@ public sealed class Plugin : IDalamudPlugin
         if (arg is "scene" or "scène") this.ToggleStage();
         else if (arg is "guide" or "lexique" or "aide") this.ToggleGuide();
         else if (arg is "plan") this.TogglePlan();
+        else if (arg is "mascotte" or "redraw mascotte")
+            Player.Print(!Penumbra.Available ? "Penumbra ne répond pas." : Penumbra.RedrawMinion() ? "Mascotte redessinée." : "Aucune mascotte sortie.");
         else if (arg is "assistant") this.OpenWizard(this.Config.ActiveChoreography.Folder);
         else if (arg is "biblio" or "bibliotheque" or "bibliothèque") this.ToggleLibrary();
         else this.mainWindow.Toggle();

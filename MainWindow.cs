@@ -25,9 +25,11 @@ public sealed class MainWindow : Window
         new(0.90f, 0.72f, 0.35f, 1f),
         new(0.36f, 0.79f, 0.72f, 1f),
         new(0.72f, 0.62f, 0.95f, 1f),
+        new(0.95f, 0.55f, 0.35f, 1f),
     ];
 
-    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé", "Macro", "Placement"];
+    private static readonly string[] RedrawNames = ["Mon personnage", "Ma mascotte seule", "Mon personnage et ma mascotte", "Rien"];
+    private static readonly string[] KindNames = ["Texte", "Emote", "Écho privé", "Macro", "Placement", "Mod"];
     private static readonly float[] TickSteps = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 
     private readonly Plugin plugin;
@@ -47,6 +49,7 @@ public sealed class MainWindow : Window
     private List<(string, string, string)>? emoteKeys;
     private int emoteIndex;
     private bool emoteOpen;
+    private string modFilter = "";
     private bool emoteFuzzy;
     private Cue? emoteCue;
     private string newSection = "";
@@ -395,6 +398,131 @@ public sealed class MainWindow : Window
         if (!c.Stage.Set) ImGui.TextColored(Soft, "Pas de scène : les marques de placement ne s'affichent pas encore.");
         else if (!GroundOverlay.StageHere(c)) ImGui.TextColored(Gold, "La scène a été posée dans une autre zone : les marques ne s'affichent pas ici. « Reposer la scène ici » les amène.");
         else if (me != null) ImGui.TextColored(Green, $"Scène posée, à {Vector3.Distance(me.Value.Position, c.Stage.ToWorld(0, 0, 0)):0.#} m de toi. Ajoute une ligne « Placement » pour y poser des marques.");
+    }
+
+    /// <summary>Éditeur d'un repère de mod : le mod, un de ses groupes d'options, et les choix voulus.</summary>
+    private void DrawModEditor(Cue cue)
+    {
+        var penumbra = Plugin.Penumbra;
+        if (!penumbra.Available)
+        {
+            ImGui.TextColored(Gold, "Penumbra ne répond pas : il doit être installé et activé pour régler ce repère.");
+            if (cue.Text.Length > 0) ImGui.TextColored(Soft, Player.LineFor(new Track { Kind = TrackKind.Mod }, cue));
+            return;
+        }
+
+        // Le mod : une liste de ses mods Penumbra, avec une recherche.
+        var mods = penumbra.Mods();
+        var shown = cue.Text.Length == 0 ? "Choisir un mod…" : cue.ModName.Length > 0 ? cue.ModName : cue.Text;
+        ImGui.SetNextItemWidth(320);
+        if (ImGui.BeginCombo("Mod", shown, ImGuiComboFlags.HeightLarge))
+        {
+            ImGui.SetNextItemWidth(-1);
+            ImGui.InputTextWithHint("##modfilter", "Chercher…", ref this.modFilter, 60);
+            foreach (var (directory, name) in mods)
+            {
+                if (this.modFilter.Length > 0 && !name.Contains(this.modFilter, StringComparison.CurrentCultureIgnoreCase)) continue;
+                if (!ImGui.Selectable($"{name}##{directory}", directory == cue.Text)) continue;
+                cue.Text = directory;
+                cue.ModName = name;
+                cue.Group = "";
+                cue.Options.Clear();
+            }
+
+            ImGui.EndCombo();
+        }
+
+        ImGui.SameLine();
+        if (ImGui.SmallButton("Relire")) penumbra.Mods(true);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Relit la liste des mods et leurs options dans Penumbra, après une installation ou une modification.");
+        if (cue.Text.Length == 0) return;
+
+        var groups = penumbra.Groups(cue.Text, cue.ModName);
+        if (groups == null)
+        {
+            ImGui.TextColored(Red, "Ce mod n'est pas installé dans ton Penumbra : le repère sera ignoré chez toi.");
+            if (cue.Group.Length > 0) ImGui.TextColored(Soft, $"Réglé pour : {cue.Group} : {(cue.Options.Count == 0 ? "rien de coché" : string.Join(", ", cue.Options))}");
+            return;
+        }
+
+        if (groups.Count == 0)
+        {
+            ImGui.TextColored(Gold, "Ce mod n'a aucune option à régler.");
+            return;
+        }
+
+        // Le groupe d'options : celui qui porte la case ou le menu à changer.
+        ImGui.SetNextItemWidth(320);
+        if (ImGui.BeginCombo("Groupe d'options", cue.Group.Length > 0 ? cue.Group : "Choisir…"))
+        {
+            foreach (var (name, (options, type)) in groups)
+            {
+                if (!ImGui.Selectable($"{name}   ({(type == Penumbra.Api.Enums.GroupType.Single ? "un choix" : "cases")})", name == cue.Group)) continue;
+                cue.Group = name;
+                cue.Options.Clear();
+                if (type == Penumbra.Api.Enums.GroupType.Single && options.Length > 0) cue.Options.Add(options[0]);
+            }
+
+            ImGui.EndCombo();
+        }
+
+        if (cue.Group.Length == 0) return;
+        if (!groups.TryGetValue(cue.Group, out var chosen))
+        {
+            ImGui.TextColored(Red, $"Le groupe « {cue.Group} » n'existe pas dans ta version de ce mod.");
+            return;
+        }
+
+        if (chosen.Type == Penumbra.Api.Enums.GroupType.Single)
+        {
+            // Menu déroulant : un seul choix.
+            ImGui.SetNextItemWidth(320);
+            if (ImGui.BeginCombo("Choix", cue.Options.Count > 0 ? cue.Options[0] : "Choisir…"))
+            {
+                foreach (var option in chosen.Options)
+                {
+                    if (!ImGui.Selectable(option, cue.Options.Count > 0 && cue.Options[0] == option)) continue;
+                    cue.Options.Clear();
+                    cue.Options.Add(option);
+                }
+
+                ImGui.EndCombo();
+            }
+        }
+        else
+        {
+            // Cases à cocher : l'état voulu de chaque case du groupe à ce moment.
+            ImGui.TextColored(Soft, "Coche ce qui doit être actif à ce moment :");
+            for (var i = 0; i < chosen.Options.Length; i++)
+            {
+                var option = chosen.Options[i];
+                var on = cue.Options.Contains(option);
+                if (i % 3 != 0) ImGui.SameLine();
+                if (!ImGui.Checkbox($"{option}##mo{i}", ref on)) continue;
+                if (on) cue.Options.Add(option);
+                else cue.Options.Remove(option);
+            }
+        }
+
+        // Ce que le mod touche : le personnage, ou seulement la mascotte, pour ne pas tout redessiner.
+        ImGui.SetNextItemWidth(320);
+        ImGui.Combo("Redessiner", ref cue.Redraw, RedrawNames, RedrawNames.Length);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Pour que le changement se voie, ce que le mod touche doit être redessiné.\nMa mascotte seule : ton personnage ne clignote pas et garde son emote.\nRien : le changement se verra au prochain redessin.");
+        if (cue.Redraw is 1 or 2 && PenumbraLink.MinionIndex() < 0)
+        {
+            ImGui.SameLine();
+            ImGui.TextColored(Gold, "Aucune mascotte sortie pour l'instant.");
+        }
+
+        ImGui.Checkbox("Garder cet état à la fin", ref this.Config.KeepMods);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Décoché : à la fin de la chorégraphie, tes mods reviennent comme avant.\nCoché : ils restent dans l'état donné par le dernier repère.\n« Stop » les remet toujours comme avant. Ta configuration Penumbra n'est jamais modifiée.");
+        if (penumbra.HasChanges)
+        {
+            ImGui.SameLine();
+            if (ImGui.Button("Remettre mes mods comme avant")) penumbra.Restore();
+        }
     }
 
     /// <summary>Éditeur d'un placement : son nom, sa position mesurée depuis la scène, et son préavis.</summary>
@@ -1335,6 +1463,8 @@ public sealed class MainWindow : Window
     /// <summary>Texte affiché sur la frise pour un repère.</summary>
     private static string CueLabel(Track t, Cue cue)
     {
+        if (t.Kind == TrackKind.Mod)
+            return cue.Text.Length == 0 ? "(vide)" : $"{(cue.ModName.Length > 0 ? cue.ModName : cue.Text)} · {(cue.Options.Count == 0 ? cue.Group : string.Join(", ", cue.Options))}";
         if (t.Kind == TrackKind.Place) return cue.Text.Length > 0 ? cue.Text.Replace('\n', ' ') : $"{cue.X:0.#} ; {cue.Z:0.#}";
         if (cue.Text.Length == 0) return "(vide)";
         if (t.Kind != TrackKind.Macro || !Macros.TryNumber(cue.Text, out var number)) return cue.Text.Replace('\n', ' ');
@@ -1540,6 +1670,10 @@ public sealed class MainWindow : Window
                 this.DrawPlaceEditor(c, cue);
                 break;
 
+            case TrackKind.Mod:
+                this.DrawModEditor(cue);
+                break;
+
             default:
                 this.DrawTextField("##cecho", "Rappel visible par toi seul : « Déplace-toi vers la droite »", ref cue.Text, 300);
                 ImGui.SetNextItemWidth(130);
@@ -1579,6 +1713,7 @@ public sealed class MainWindow : Window
 
         ImGui.SameLine();
         if (line.Length == 0) ImGui.TextColored(Red, t.Kind == TrackKind.Text && cue.Text.Trim().Length > 0 ? "Une commande libre doit commencer par /" : "Repère vide : il sera ignoré.");
+        else if (t.Kind == TrackKind.Mod) ImGui.TextColored(Soft, this.Config.Rehearsal ? "Répétition : le mod ne changera pas, une ligne s'affichera dans le chat." : "Changera ce mod sur ton personnage, le temps de la chorégraphie.");
         else if (t.Kind == TrackKind.Place) ImGui.TextColored(Soft, "Marque au sol, visible par toi seul. Rien n'est envoyé.");
         else if (t.Kind == TrackKind.Echo) ImGui.TextColored(Soft, "Visible par toi seul.");
         else if (t.Kind == TrackKind.Macro) ImGui.TextColored(Soft, $"Lancera : {line}");
